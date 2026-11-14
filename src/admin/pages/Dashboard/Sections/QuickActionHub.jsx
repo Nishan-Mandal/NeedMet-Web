@@ -1,5 +1,13 @@
 import { Link } from "react-router-dom";
-import { PlusCircle, Tag, Coins, Package, ReceiptText, TrendingUp, Handshake } from "lucide-react";
+import {
+  PlusCircle,
+  ListFilter,
+  Handshake,
+  Sparkles,
+  Images,
+  MessageSquareQuote,
+  TrendingUp,
+} from "lucide-react";
 
 /**
  * Quick Action Hub Section for Admin Operations
@@ -15,6 +23,14 @@ export default function QuickActionHub() {
       hoverBorder: "hover:border-[#0f5c3e]/30",
     },
     {
+      title: "All Listings",
+      link: "/admin/listings",
+      icon: ListFilter,
+      iconColor: "text-blue-600",
+      hoverBg: "hover:bg-blue-50",
+      hoverBorder: "hover:border-blue-500/30",
+    },
+    {
       title: "Manage Partners",
       link: "/admin/partners",
       icon: Handshake,
@@ -23,36 +39,28 @@ export default function QuickActionHub() {
       hoverBorder: "hover:border-emerald-500/30",
     },
     {
-      title: "Create Coupon",
-      link: "/admin/coupons",
-      icon: Tag,
+      title: "Promo Banners",
+      link: "/admin/banners",
+      icon: Sparkles,
       iconColor: "text-amber-600",
       hoverBg: "hover:bg-amber-50",
       hoverBorder: "hover:border-amber-500/30",
     },
     {
-      title: "Issue Cash Code",
-      link: "/admin/cash-codes",
-      icon: Coins,
+      title: "Home Banners",
+      link: "/admin/home-banners",
+      icon: Images,
       iconColor: "text-teal-600",
       hoverBg: "hover:bg-teal-50",
       hoverBorder: "hover:border-teal-500/30",
     },
     {
-      title: "Manage Plans",
-      link: "/admin/plans",
-      icon: Package,
-      iconColor: "text-indigo-600",
-      hoverBg: "hover:bg-indigo-50",
-      hoverBorder: "hover:border-indigo-500/30",
-    },
-    {
-      title: "Audit Ledger",
-      link: "/admin/orders",
-      icon: ReceiptText,
-      iconColor: "text-blue-600",
-      hoverBg: "hover:bg-blue-50",
-      hoverBorder: "hover:border-blue-500/30",
+      title: "Moderate Reviews",
+      link: "/admin/reviews",
+      icon: MessageSquareQuote,
+      iconColor: "text-purple-600",
+      hoverBg: "hover:bg-purple-50",
+      hoverBorder: "hover:border-purple-500/30",
     },
   ];
 

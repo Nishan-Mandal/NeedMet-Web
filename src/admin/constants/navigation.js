@@ -3,18 +3,11 @@ import {
   Store,
   ListFilter,
   PlusCircle,
-  Tag,
-  Coins,
-  Package,
-  ReceiptText,
-  TicketPercent,
   Images,
   Sparkles,
   Layers,
   Handshake,
   MessageSquareQuote,
-  ShoppingBag,
-  CreditCard,
 } from "lucide-react";
 
 /**
@@ -46,54 +39,6 @@ export const navTree = [
         label: "Add Listing",
         icon: PlusCircle,
         description: "Provision business record",
-      },
-    ],
-  },
-  {
-    type: "group",
-    id: "offers",
-    label: "Offers & Plans",
-    icon: TicketPercent,
-    description: "Coupons, Cash Codes & Plans",
-    children: [
-      {
-        to: "/admin/cash-codes",
-        label: "Cash Codes",
-        icon: Coins,
-        description: "Redemption & audits",
-      },
-      {
-        to: "/admin/coupons",
-        label: "Coupons",
-        icon: Tag,
-        description: "Discounts & usage limits",
-      },
-      {
-        to: "/admin/plans",
-        label: "Plans",
-        icon: Package,
-        description: "Subscriptions & tiers",
-      },
-    ],
-  },
-  {
-    type: "group",
-    id: "ordersAndTransactions",
-    label: "Orders & Transactions",
-    icon: ReceiptText,
-    description: "Purchases and payments ledger",
-    children: [
-      {
-        to: "/admin/orders",
-        label: "Orders",
-        icon: ShoppingBag,
-        description: "Customer purchase ledger & plans",
-      },
-      {
-        to: "/admin/transactions",
-        label: "Transactions",
-        icon: CreditCard,
-        description: "Payment gateway logs & settlements",
       },
     ],
   },

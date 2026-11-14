@@ -23,17 +23,6 @@ export default function AdminLayout({ children }) {
     if (path.startsWith("/admin/listings") || path === "/admin/all_listings") {
       setOpenGroups((prev) => ({ ...prev, listings: true }));
     } else if (
-      path.startsWith("/admin/coupons") ||
-      path.startsWith("/admin/cash-codes") ||
-      path.startsWith("/admin/plans")
-    ) {
-      setOpenGroups((prev) => ({ ...prev, offers: true }));
-    } else if (
-      path.startsWith("/admin/orders") ||
-      path.startsWith("/admin/transactions")
-    ) {
-      setOpenGroups((prev) => ({ ...prev, ordersAndTransactions: true }));
-    } else if (
       path.startsWith("/admin/banners") ||
       path.startsWith("/admin/home-banners") ||
       path.startsWith("/admin/posters")

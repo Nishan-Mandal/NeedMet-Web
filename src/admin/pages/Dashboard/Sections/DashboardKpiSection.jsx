@@ -1,4 +1,4 @@
-import { Store, Tag, Coins, Package, Handshake } from "lucide-react";
+import { Store, Handshake, MessageSquareQuote, Sparkles } from "lucide-react";
 import { KpiCard } from "../../../components";
 
 /**
@@ -23,33 +23,25 @@ export default function DashboardKpiSection({ stats }) {
       link: "/admin/partners",
     },
     {
-      label: "Coupons",
-      value: stats?.coupons?.total ?? "—",
-      subValue: `${stats?.coupons?.active ?? 0} active`,
-      icon: Tag,
+      label: "Reviews",
+      value: stats?.reviews?.total ?? "—",
+      subValue: "Customer feedback",
+      icon: MessageSquareQuote,
       variant: "amber",
-      link: "/admin/coupons",
+      link: "/admin/reviews",
     },
     {
-      label: "Cash Codes",
-      value: stats?.cashCodes?.total ?? "—",
-      subValue: `${stats?.cashCodes?.active ?? 0} active`,
-      icon: Coins,
+      label: "Promo Banners",
+      value: stats?.banners?.total ?? "—",
+      subValue: "Active campaigns",
+      icon: Sparkles,
       variant: "teal",
-      link: "/admin/cash-codes",
-    },
-    {
-      label: "Plans",
-      value: stats?.plans?.total ?? "—",
-      subValue: `${stats?.plans?.active ?? 0} published`,
-      icon: Package,
-      variant: "indigo",
-      link: "/admin/plans",
+      link: "/admin/banners",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {kpis.map((kpi, idx) => (
         <KpiCard
           key={idx}

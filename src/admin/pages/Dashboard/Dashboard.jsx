@@ -5,7 +5,6 @@ import {
   DashboardKpiSection,
   QuickActionHub,
   RecentListingsSection,
-  RecentOrdersSection,
 } from "./Sections";
 import { RefreshCw, PlusCircle, AlertTriangle } from "lucide-react";
 
@@ -77,14 +76,10 @@ export default function Dashboard() {
       {/* Quick Action Hub Operations */}
       <QuickActionHub />
 
-      {/* Two Columns: Recent Listings & Recent Orders */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Recent Listings */}
+      <div>
         <RecentListingsSection
           listings={stats?.recentListings}
-          loading={loading}
-        />
-        <RecentOrdersSection
-          orders={stats?.recentOrders}
           loading={loading}
         />
       </div>
