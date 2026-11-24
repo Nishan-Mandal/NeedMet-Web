@@ -40,9 +40,14 @@ export default function QrPosterModal({ open, onClose, listing }) {
         await new Promise((resolve) => requestAnimationFrame(resolve));
 
         const slug = generateSlug(listing.name);
-        const reviewUrl = listing?.listingId
-          ? `https://needmet.in/listing/${listing.listingId}/${slug}?show=review_modal`
-          : "https://needmet.in";
+        const baseUrl =
+          typeof window !== "undefined" && window.location.origin
+            ? window.location.origin
+            : "https://needmet.in";
+        const linksModalUrl = listing?.listingId
+          ? `${baseUrl}/listing/${listing.listingId}/${slug}?show=links_modal`
+          : baseUrl;
+
         const instagramUrl = listing?.social?.instagram || "";
         const facebookUrl = listing?.social?.facebook || "";
         const whatsappUrl = listing?.phone
@@ -55,8 +60,8 @@ export default function QrPosterModal({ open, onClose, listing }) {
             ? `https://www.google.com/maps/dir/?api=1&destination=${listing.geo.lat},${listing.geo.lng}`
             : "";
 
-        // Main QR
-        const main = await QRCode.toDataURL(reviewUrl, {
+        // Main QR (Encodes URL opening the Links Modal on Listing Details page)
+        const main = await QRCode.toDataURL(linksModalUrl, {
           width: 1000,
           margin: 1,
           errorCorrectionLevel: "H",
@@ -138,7 +143,7 @@ export default function QrPosterModal({ open, onClose, listing }) {
       position: fixed;
       top: 0;
       left: -9999px;
-      width: 1240px;
+      width: 768px;
       height: auto;
       z-index: -1;
       background: #ffffff;
@@ -147,8 +152,8 @@ export default function QrPosterModal({ open, onClose, listing }) {
 
     const clone = source.cloneNode(true);
     clone.style.transform = "none";
-    clone.style.width = "1240px";
-    clone.style.minHeight = "1754px";
+    clone.style.width = "768px";
+    clone.style.minHeight = "1152px";
     clone.style.overflow = "visible";
 
     container.appendChild(clone);
@@ -296,13 +301,12 @@ export default function QrPosterModal({ open, onClose, listing }) {
           )}
 
           {!loading && !error && mainQr && (
-            <div className="w-full flex justify-center items-start h-[calc(1754px*0.19)] sm:h-[calc(1754px*0.24)] md:h-[calc(1754px*0.32)]">
-              <div className="w-[1240px] h-[1754px] shrink-0 origin-top flex justify-center items-start scale-[0.19] sm:scale-[0.24] md:scale-[0.32]">
-                <div id="needmet-business-poster" className="w-[1240px] min-h-[1754px] bg-white overflow-hidden">
+            <div className="w-full flex justify-center items-start h-[calc(1152px*0.32)] sm:h-[calc(1152px*0.42)] md:h-[calc(1152px*0.50)]">
+              <div className="w-[768px] h-[1152px] shrink-0 origin-top flex justify-center items-start scale-[0.32] sm:scale-[0.42] md:scale-[0.50]">
+                <div id="needmet-business-poster" className="w-[768px] h-[1152px] bg-white overflow-hidden shadow-lg rounded-2xl">
                   <PosterTemplate
                     listing={listing}
                     qrImage={mainQr}
-                    socialQrs={socialQrs}
                   />
                 </div>
               </div>
