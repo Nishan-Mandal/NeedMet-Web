@@ -31,7 +31,6 @@ export default function ActionBar({ listing = {} }) {
   const location = useLocation();
   const { showToast } = useToast();
   const { userLoggedIn = false } = useAuth() || {};
-
   const [copied, setCopied] = useState(false);
   const [showQrPoster, setShowQrPoster] = useState(false);
 
@@ -191,6 +190,8 @@ export default function ActionBar({ listing = {} }) {
       >
         <i className="fa-solid fa-qrcode text-[11px] sm:text-xs text-primary" />
       </button>
+
+
     </>
   );
 
