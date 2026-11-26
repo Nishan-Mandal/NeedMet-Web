@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   X,
   Store,
@@ -12,6 +12,11 @@ import {
   TrendingUp,
   Compass,
   BarChart2,
+  Users,
+  Copy,
+  Check,
+  Clock,
+  RefreshCw,
 } from "lucide-react";
 import {
   formatNumber,
@@ -20,6 +25,25 @@ import {
 } from "../utils/analyticsFormatters";
 import DonutPieChart from "../components/DonutPieChart";
 import InteractiveBarPlot from "../components/InteractiveBarPlot";
+import { getVisitsByListing } from "../../../../services/firebase/firestore/visitTrackingService";
+
+function getRelativeTime(date) {
+  if (!date) return "—";
+  const now = new Date();
+  const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  if (diffSec < 45) return "Just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  if (diffSec < 604800) return `${Math.floor(diffSec / 86400)}d ago`;
+
+  return date.toLocaleDateString("en-IN", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export default function ListingDetailAnalyticsModal({
   listing,
@@ -27,6 +51,23 @@ export default function ListingDetailAnalyticsModal({
   onClose,
   timeRange = "30d",
 }) {
+  const [activeTab, setActiveTab] = useState("overview"); // 'overview' | 'visitors'
+  const [visitors, setVisitors] = useState([]);
+  const [loadingVisitors, setLoadingVisitors] = useState(false);
+  const [copiedId, setCopiedId] = useState(null);
+
+  const listingId = listing?.id || listing?.listingId;
+
+  useEffect(() => {
+    if (isOpen && listingId && activeTab === "visitors") {
+      setLoadingVisitors(true);
+      getVisitsByListing(listingId, { limitCount: 50 })
+        .then((data) => setVisitors(data))
+        .catch((err) => console.warn("[ListingVisitors] Error:", err))
+        .finally(() => setLoadingVisitors(false));
+    }
+  }, [isOpen, listingId, activeTab]);
+
   if (!isOpen || !listing) return null;
 
   const outboundData = [
@@ -100,8 +141,39 @@ export default function ListingDetailAnalyticsModal({
           </div>
         </div>
 
-        {/* 4 Single-Listing Metric Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {/* Navigation Tabs */}
+        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("overview")}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              activeTab === "overview"
+                ? "bg-[#0f5c3e] text-white shadow-2xs"
+                : "text-slate-600 hover:text-slate-900 bg-slate-100/80"
+            }`}
+          >
+            <BarChart2 size={14} />
+            <span>Overview & Channels</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("visitors")}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              activeTab === "visitors"
+                ? "bg-[#0f5c3e] text-white shadow-2xs"
+                : "text-slate-600 hover:text-slate-900 bg-slate-100/80"
+            }`}
+          >
+            <Users size={14} />
+            <span>Visitors & Leads</span>
+          </button>
+        </div>
+
+        {activeTab === "overview" && (
+          <div className="space-y-6">
+            {/* 4 Single-Listing Metric Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
               Page Views
@@ -210,6 +282,139 @@ export default function ListingDetailAnalyticsModal({
             />
           </div>
         </div>
+      </div>
+    )}
+
+    {/* Visitors Tab Content */}
+    {activeTab === "visitors" && (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div>
+            <h4 className="text-sm font-bold text-slate-800 m-0">
+              Visitor & Lead Inquiries Log
+            </h4>
+            <p className="text-xs text-slate-500 m-0 mt-0.5">
+              Specific users and guests who inspected this listing.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!listingId) return;
+              setLoadingVisitors(true);
+              getVisitsByListing(listingId, { limitCount: 50 })
+                .then((data) => setVisitors(data))
+                .finally(() => setLoadingVisitors(false));
+            }}
+            disabled={loadingVisitors}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs text-slate-700 font-semibold cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw size={12} className={loadingVisitors ? "animate-spin text-[#0f5c3e]" : ""} />
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        {loadingVisitors ? (
+          <div className="py-12 text-center text-slate-400">
+            <RefreshCw size={22} className="animate-spin mx-auto text-[#0f5c3e] mb-2" />
+            <span className="text-xs">Fetching real-time visitor records from Firestore...</span>
+          </div>
+        ) : visitors.length === 0 ? (
+          <div className="py-12 text-center text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
+            <Users size={28} className="mx-auto text-slate-300 mb-2" />
+            <p className="font-semibold text-slate-700 text-sm">No visitor records found</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Visits will automatically log here in real-time as users view this business.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-2xs">
+            <div className="overflow-x-auto max-h-[380px]">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider font-bold border-b border-slate-200 sticky top-0 z-10">
+                  <tr>
+                    <th className="py-2.5 px-3">Visitor</th>
+                    <th className="py-2.5 px-3">Contact</th>
+                    <th className="py-2.5 px-3">Actions Taken</th>
+                    <th className="py-2.5 px-3 text-right">Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {visitors.map((v) => (
+                    <tr key={v.id} className="hover:bg-slate-50/70 transition">
+                      <td className="py-2.5 px-3 font-semibold text-slate-900">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-bold ${
+                              v.isAuthenticated
+                                ? "bg-emerald-100 text-emerald-900"
+                                : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            {v.isAuthenticated ? (v.userName || "U")[0].toUpperCase() : "G"}
+                          </span>
+                          <span>{v.userName}</span>
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        {v.userPhone ? (
+                          <div className="flex items-center gap-1.5 font-mono text-emerald-800 font-semibold">
+                            <a href={`tel:${v.userPhone}`} className="hover:underline">
+                              {v.userPhone}
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(v.userPhone);
+                                setCopiedId(v.id);
+                                setTimeout(() => setCopiedId(null), 2000);
+                              }}
+                              className="text-slate-400 hover:text-slate-700 cursor-pointer p-0.5"
+                              title="Copy phone"
+                            >
+                              {copiedId === v.id ? (
+                                <Check size={11} className="text-emerald-600" />
+                              ) : (
+                                <Copy size={11} />
+                              )}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 font-mono text-[11px]">Guest</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <div className="flex items-center gap-1 flex-wrap">
+                          {(v.actions || ["view"]).map((act, i) => (
+                            <span
+                              key={i}
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold capitalize ${
+                                act === "phone"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : act === "whatsapp"
+                                  ? "bg-[#e8f5ee] text-[#0f5c3e]"
+                                  : act === "directions"
+                                  ? "bg-blue-100 text-blue-800"
+                                  : "bg-slate-100 text-slate-700"
+                              }`}
+                            >
+                              {act}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-slate-500 whitespace-nowrap">
+                        {getRelativeTime(v.visitedAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    )}
 
         {/* Footer */}
         <div className="flex items-center justify-end pt-2 border-t border-slate-100">

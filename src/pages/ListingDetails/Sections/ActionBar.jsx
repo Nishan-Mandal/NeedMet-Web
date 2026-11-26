@@ -62,6 +62,7 @@ export default function ActionBar({ listing = {} }) {
   };
 
   const handleShare = async () => {
+    trackOutboundAction({ listing, actionType: "share" });
     const url = window.location.href;
     const shareTitle = listing?.name || 'Business';
     if (navigator.share) {

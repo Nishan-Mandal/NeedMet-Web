@@ -1,6 +1,7 @@
 import { analytics } from "../../firebase/firebaseConfig";
 import { logEvent } from "firebase/analytics";
 import { getVisitorId } from "../../utils/visitorIdentity";
+import { recordListingVisit, recordListingAction } from "../firebase/firestore/visitTrackingService";
 
 const ALGOLIA_APP_ID = import.meta.env.VITE_ALGOLIA_APP_ID;
 const ALGOLIA_SEARCH_KEY = import.meta.env.VITE_ALGOLIA_SEARCH_KEY;
@@ -36,15 +37,16 @@ export function trackPageView(pagePath, pageTitle) {
 }
 
 /**
- * Tracks individual listing view on detail page
+ * Tracks individual listing view on detail page and logs lean visitor record in Firestore
  */
-export function trackListingView(listing) {
+export function trackListingView(listing, user = null, userData = null) {
   if (!listing) return;
 
   const listingId = listing.listingId || listing.id || "";
   const listingName = listing.name || "Unknown Business";
   const category = listing.category || "General";
 
+  // 1. GA4 aggregate telemetry
   trackEvent("view_item", {
     item_id: listingId,
     item_name: listingName,
@@ -53,6 +55,13 @@ export function trackListingView(listing) {
     listing_id: listingId,
     listing_name: listingName,
     listing_category: category,
+  });
+
+  // 2. Lean Firestore user-listing visit tracking
+  recordListingVisit({ listing, user, userData }).catch((err) => {
+    if (IS_DEV) {
+      console.warn("[Analytics Tracker] Visit tracking error:", err);
+    }
   });
 }
 
@@ -66,12 +75,20 @@ export function trackOutboundAction({ listing, actionType, targetValue = "" }) {
   const listingName = listing.name || "Unknown Business";
   const category = listing.category || "General";
 
+  // 1. GA4 outbound event
   trackEvent("listing_lead_action", {
     action_type: actionType, // 'phone' | 'whatsapp' | 'website' | 'directions'
     target_value: targetValue,
     listing_id: listingId,
     listing_name: listingName,
     listing_category: category,
+  });
+
+  // 2. Append action tag to active Firestore visit session
+  recordListingAction({ listing, actionType, targetValue }).catch((err) => {
+    if (IS_DEV) {
+      console.warn("[Analytics Tracker] Outbound action error:", err);
+    }
   });
 }
 

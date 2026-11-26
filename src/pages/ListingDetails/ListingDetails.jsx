@@ -47,7 +47,7 @@ function ListingDetails() {
   const [uploadProgress, setUploadProgress] = useState('');
 
   const { showToast } = useToast();
-  const { userLoggedIn = false } = useAuth() || {};
+  const { currentUser, userData, userLoggedIn = false } = useAuth() || {};
   const { draftFormData, clearDraftFormData } = useListingDraft();
 
   const isPreviewPage = location.pathname === '/contribute/listing/preview';
@@ -76,9 +76,9 @@ function ListingDetails() {
   // ── Analytics ────────────────────────────────────────────────
   useEffect(() => {
     if (!isPreviewPage && listing && listing.listingId && listing.listingId !== 'preview-listing') {
-      trackListingView(listing);
+      trackListingView(listing, currentUser, userData);
     }
-  }, [isPreviewPage, listing?.listingId]);
+  }, [isPreviewPage, listing?.listingId, currentUser?.uid]);
 
   // ── SEO ─────────────────────────────────────────────────────
   const cleanListingSlug = listing && listing.listingId !== 'preview-listing' ? generateSlug(listing.name) : '';

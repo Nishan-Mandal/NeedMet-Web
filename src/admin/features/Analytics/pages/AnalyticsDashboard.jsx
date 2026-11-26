@@ -5,6 +5,7 @@ import AnalyticsKpiCardsSection from "../sections/AnalyticsKpiCardsSection";
 import SearchPerformanceSection from "../sections/SearchPerformanceSection";
 import TrafficOverviewSection from "../sections/TrafficOverviewSection";
 import ListingLeaderboardSection from "../sections/ListingLeaderboardSection";
+import UserVisitorActivitySection from "../sections/UserVisitorActivitySection";
 import ListingWiseAnalyticsSection from "../sections/ListingWiseAnalyticsSection";
 import { AlertCircle, Loader2 } from "lucide-react";
 
@@ -58,7 +59,10 @@ export default function AnalyticsDashboard() {
       {/* 5. Listing Performance & Lead Generation Leaderboard */}
       <ListingLeaderboardSection engagement={analytics?.engagement} />
 
-      {/* 6. Listing-Wise Detailed Explorer */}
+      {/* 6. User-Listing Visitor Activity & Lead Contacts Explorer */}
+      <UserVisitorActivitySection />
+
+      {/* 7. Listing-Wise Detailed Explorer */}
       <ListingWiseAnalyticsSection
         listings={analytics?.engagement?.listings || []}
         timeRange={timeRange}
