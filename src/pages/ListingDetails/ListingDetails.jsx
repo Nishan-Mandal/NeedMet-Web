@@ -30,13 +30,14 @@ import {
 } from '../../services/firebase/firestore/listingService.js';
 import { useQuery } from '@tanstack/react-query';
 import { TimeSlot } from '../../data/model/listingModel.js';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { SubmitIcon, BackIcon } from '../../assets/collection.jsx';
 import { useListingDraft } from '../../contexts/listingDraftContext';
 import { useAuth } from '../../contexts/authContext.jsx';
 import { buildListingPreviewFromFormData } from '../../services/firebase/listing/listingPreviewBuilder.js';
 import { createListingPipeline } from '../../services/firebase/listing/listingPipeline.js';
 import { useToast } from '../../contexts/toastContext';
+import { trackListingView } from '../../services/analytics/tracker.js';
 
 function ListingDetails() {
   const location = useLocation();
@@ -71,6 +72,13 @@ function ListingDetails() {
   });
 
   const listing = isPreviewPage ? previewListing : (fetchedListing || verifiedStateListing);
+
+  // ── Analytics ────────────────────────────────────────────────
+  useEffect(() => {
+    if (!isPreviewPage && listing && listing.listingId && listing.listingId !== 'preview-listing') {
+      trackListingView(listing);
+    }
+  }, [isPreviewPage, listing?.listingId]);
 
   // ── SEO ─────────────────────────────────────────────────────
   const cleanListingSlug = listing && listing.listingId !== 'preview-listing' ? generateSlug(listing.name) : '';

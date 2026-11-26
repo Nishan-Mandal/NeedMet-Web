@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  BarChart3,
   Store,
   ListFilter,
   PlusCircle,
@@ -19,7 +20,14 @@ export const navTree = [
     to: "/admin/dashboard",
     label: "Dashboard",
     icon: LayoutDashboard,
-    description: "Overview & Analytics",
+    description: "Overview & Operations",
+  },
+  {
+    type: "link",
+    to: "/admin/analytics",
+    label: "Analytics & Insights",
+    icon: BarChart3,
+    description: "Search, traffic & lead metrics",
   },
   {
     type: "group",

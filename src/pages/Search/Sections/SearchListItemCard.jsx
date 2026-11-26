@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import empty_thumb from "../../../assets/empty_thumb.png";
 import { generateSlug } from "../../../utils/slugify";
 import { cleanAddress } from "../../../utils/address.utils";
+import { trackSearchClick, trackOutboundAction } from "../../../services/analytics/tracker";
 
 export default function SearchListItemCard({ listing }) {
   const navigate = useNavigate();
@@ -19,9 +20,20 @@ export default function SearchListItemCard({ listing }) {
     listing.name || ""
   )}`;
 
+  const handleCardClick = () => {
+    trackSearchClick({
+      queryID: listing._queryID,
+      objectID: listing.listingId || listing.id,
+      position: listing._searchPosition || 1,
+      listingName: listing.name,
+      category: listing.category,
+    });
+    navigate(detailUrl, { state: { listing } });
+  };
+
   return (
     <article
-      onClick={() => navigate(detailUrl, { state: { listing } })}
+      onClick={handleCardClick}
       className="group bg-white rounded-2xl p-4 sm:p-5 shadow-[0_4px_16px_rgba(15,92,62,0.08),0_1px_4px_rgba(0,0,0,0.04)] hover:shadow-[0_12px_32px_rgba(15,92,62,0.16),0_4px_8px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 cursor-pointer"
     >
       <div className="relative w-full sm:w-44 h-36 rounded-xl overflow-hidden bg-surface-container shrink-0">
@@ -69,7 +81,10 @@ export default function SearchListItemCard({ listing }) {
         {phone && (
           <a
             href={`tel:${phone}`}
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              trackOutboundAction({ listing, actionType: "phone", targetValue: phone });
+            }}
             className="flex-1 sm:w-32 py-2 px-3 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-primary font-semibold text-[12px] text-center transition-all shadow-[0_2px_8px_rgba(15,92,62,0.08)] flex items-center justify-center gap-1 no-underline"
           >
             <span className="material-symbols-outlined text-[16px] text-secondary">
@@ -81,7 +96,16 @@ export default function SearchListItemCard({ listing }) {
         <Link
           to={detailUrl}
           state={{ listing }}
-          onClick={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            trackSearchClick({
+              queryID: listing._queryID,
+              objectID: listing.listingId || listing.id,
+              position: listing._searchPosition || 1,
+              listingName: listing.name,
+              category: listing.category,
+            });
+          }}
           className="flex-1 sm:w-32 py-2 px-3 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-primary font-bold text-[12px] text-center transition-all shadow-xs flex items-center justify-center gap-1 no-underline"
         >
           <span>View</span>

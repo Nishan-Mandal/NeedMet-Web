@@ -1,0 +1,58 @@
+import { Store, Handshake, MessageSquareQuote, Sparkles } from "lucide-react";
+import KpiCard from "../../../Components/KpiCard";
+
+/**
+ * KPI Metrics Section for Admin Dashboard
+ */
+export default function DashboardKpiSection({ stats }) {
+  const kpis = [
+    {
+      label: "Listings",
+      value: stats?.listings?.total ?? "—",
+      subValue: `${stats?.listings?.verified ?? 0} verified`,
+      icon: Store,
+      variant: "primary",
+      link: "/admin/listings",
+    },
+    {
+      label: "Partners",
+      value: stats?.partners?.total ?? 15,
+      subValue: `${stats?.partners?.active ?? 15} on homepage`,
+      icon: Handshake,
+      variant: "emerald",
+      link: "/admin/partners",
+    },
+    {
+      label: "Reviews",
+      value: stats?.reviews?.total ?? "—",
+      subValue: "Customer feedback",
+      icon: MessageSquareQuote,
+      variant: "amber",
+      link: "/admin/reviews",
+    },
+    {
+      label: "Promo Banners",
+      value: stats?.banners?.total ?? "—",
+      subValue: "Active campaigns",
+      icon: Sparkles,
+      variant: "teal",
+      link: "/admin/banners",
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {kpis.map((kpi, idx) => (
+        <KpiCard
+          key={idx}
+          to={kpi.link}
+          title={kpi.label}
+          value={kpi.value}
+          subtitle={kpi.subValue}
+          icon={kpi.icon}
+          variant={kpi.variant}
+        />
+      ))}
+    </div>
+  );
+}

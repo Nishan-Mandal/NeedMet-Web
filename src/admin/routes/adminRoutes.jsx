@@ -1,12 +1,13 @@
 import { lazy } from "react";
 import { Navigate } from "react-router-dom";
 
-const Dashboard = lazy(() => import("../pages/Dashboard/Dashboard.jsx"));
-const ManageListings = lazy(() => import("../pages/ManageListings/ManageListings.jsx"));
-const CreateListing = lazy(() => import("../pages/CreateListing/CreateListing.jsx"));
-const ManageBanners = lazy(() => import("../pages/ManageBanners/ManageBanners.jsx"));
-const ManagePartners = lazy(() => import("../pages/ManagePartners/ManagePartners.jsx"));
-const ManageReviews = lazy(() => import("../pages/ManageReviews/ManageReviews.jsx"));
+const Dashboard = lazy(() => import("../features/Dashboard/pages/Dashboard.jsx"));
+const AnalyticsDashboard = lazy(() => import("../features/Analytics/pages/AnalyticsDashboard.jsx"));
+const ManageListings = lazy(() => import("../features/ManageListing/pages/ManageListings.jsx"));
+const CreateListing = lazy(() => import("../features/ManageListing/pages/CreateListing.jsx"));
+const ManageBanners = lazy(() => import("../features/ManagePomoBanners/pages/ManageBanners.jsx"));
+const ManagePartners = lazy(() => import("../features/ManagePartners/pages/ManagePartners.jsx"));
+const ManageReviews = lazy(() => import("../features/ManageReviews/pages/ManageReviews.jsx"));
 
 /**
  * Modular route manifests for NeedMet Admin Panel
@@ -20,6 +21,10 @@ export const adminRoutes = [
   {
     path: "admin/dashboard",
     element: <Dashboard />,
+  },
+  {
+    path: "admin/analytics",
+    element: <AnalyticsDashboard />,
   },
   {
     path: "admin/listings",
