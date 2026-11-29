@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import QRCode from "qrcode";
-import html2canvas from "html2canvas";
 import PosterTemplate from "./PosterTemplate";
-import { generateSlug } from "../../utils/slugify.js";
+import {
+  generateMainQrDataUrl,
+  capturePosterElement,
+  getPosterFilename,
+  triggerBlobDownload,
+} from "./posterGenerator.js";
 
 export default function QrPosterModal({ open, onClose, listing }) {
   const [downloading, setDownloading] = useState(false);
@@ -12,14 +15,6 @@ export default function QrPosterModal({ open, onClose, listing }) {
   const [preparing, setPreparing] = useState(false); // pre-capture in progress
   const [error, setError] = useState(null);
   const [mainQr, setMainQr] = useState("");
-  const [socialQrs, setSocialQrs] = useState({
-    instagram: "",
-    facebook: "",
-    whatsapp: "",
-    website: "",
-    linkedin: "",
-    maps: "",
-  });
 
   const cachedBlobRef = useRef(null);
 
@@ -39,53 +34,9 @@ export default function QrPosterModal({ open, onClose, listing }) {
 
         await new Promise((resolve) => requestAnimationFrame(resolve));
 
-        const slug = generateSlug(listing.name);
-        const baseUrl =
-          typeof window !== "undefined" && window.location.origin
-            ? window.location.origin
-            : "https://needmet.in";
-        const linksModalUrl = listing?.listingId
-          ? `${baseUrl}/listing/${listing.listingId}/${slug}?show=links_modal`
-          : baseUrl;
-
-        const instagramUrl = listing?.social?.instagram || "";
-        const facebookUrl = listing?.social?.facebook || "";
-        const whatsappUrl = listing?.phone
-          ? `https://wa.me/${listing.phone}`
-          : "";
-        const websiteUrl = listing?.social?.website || "";
-        const linkedinUrl = listing?.social?.linkedin || "";
-        const mapsUrl =
-          listing?.geo?.lat && listing?.geo?.lng
-            ? `https://www.google.com/maps/dir/?api=1&destination=${listing.geo.lat},${listing.geo.lng}`
-            : "";
-
         // Main QR (Encodes URL opening the Links Modal on Listing Details page)
-        const main = await QRCode.toDataURL(linksModalUrl, {
-          width: 1000,
-          margin: 1,
-          errorCorrectionLevel: "H",
-        });
-
-        const generateQrSafely = async (url) => {
-          if (!url || url.trim() === "") return "";
-          return await QRCode.toDataURL(url, {
-            width: 400,
-            margin: 1,
-            errorCorrectionLevel: "H",
-          });
-        };
-
-        // Social QRs
-        const instagram = await generateQrSafely(instagramUrl);
-        const facebook = await generateQrSafely(facebookUrl);
-        const whatsapp = await generateQrSafely(whatsappUrl);
-        const website = await generateQrSafely(websiteUrl);
-        const linkedin = await generateQrSafely(linkedinUrl);
-        const maps = await generateQrSafely(mapsUrl);
-
+        const main = await generateMainQrDataUrl(listing);
         setMainQr(main);
-        setSocialQrs({ instagram, facebook, whatsapp, website, linkedin, maps });
       } catch (err) {
         console.error(err);
         setError("Failed to generate QR poster.");
@@ -106,11 +57,7 @@ export default function QrPosterModal({ open, onClose, listing }) {
 
         await new Promise((r) => setTimeout(r, 400));
 
-        const canvas = await capturePoster();
-        const blob = await new Promise((resolve) =>
-          canvas.toBlob(resolve, "image/png")
-        );
-
+        const blob = await capturePoster();
         cachedBlobRef.current = blob;
       } catch (err) {
         console.error("Pre-capture failed:", err);
@@ -135,52 +82,9 @@ export default function QrPosterModal({ open, onClose, listing }) {
     };
   }, [open]);
 
-  const capturePoster = async () => {
+  const capturePoster = () => {
     const source = document.getElementById("needmet-business-poster");
-
-    const container = document.createElement("div");
-    container.style.cssText = `
-      position: fixed;
-      top: 0;
-      left: -9999px;
-      width: 768px;
-      height: auto;
-      z-index: -1;
-      background: #ffffff;
-      pointer-events: none;
-    `;
-
-    const clone = source.cloneNode(true);
-    clone.style.transform = "none";
-    clone.style.width = "768px";
-    clone.style.minHeight = "1152px";
-    clone.style.overflow = "visible";
-
-    container.appendChild(clone);
-    document.body.appendChild(container);
-
-    await new Promise((r) =>
-      requestAnimationFrame(() => requestAnimationFrame(r))
-    );
-
-    const actualWidth = clone.scrollWidth;
-    const actualHeight = clone.scrollHeight;
-
-    const canvas = await html2canvas(clone, {
-      scale: 3,
-      useCORS: true,
-      backgroundColor: "#ffffff",
-      width: actualWidth,
-      height: actualHeight,
-      windowWidth: actualWidth,
-      windowHeight: actualHeight,
-      scrollX: 0,
-      scrollY: 0,
-    });
-
-    document.body.removeChild(container);
-
-    return canvas;
+    return capturePosterElement(source);
   };
 
   // =========================================
@@ -193,20 +97,10 @@ export default function QrPosterModal({ open, onClose, listing }) {
 
       let blob = cachedBlobRef.current;
       if (!blob) {
-        const canvas = await capturePoster();
-        blob = await new Promise((resolve) =>
-          canvas.toBlob(resolve, "image/png")
-        );
+        blob = await capturePoster();
       }
 
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.download = `${listing.name
-        .replace(/\s+/g, "-")
-        .toLowerCase()}-poster.png`;
-      link.href = url;
-      link.click();
-      URL.revokeObjectURL(url);
+      triggerBlobDownload(blob, getPosterFilename(listing));
     } catch (err) {
       console.error(err);
     } finally {
@@ -221,10 +115,7 @@ export default function QrPosterModal({ open, onClose, listing }) {
       let blob = cachedBlobRef.current;
       if (!blob) {
         console.warn("Blob not pre-cached, capturing live (may fail on some browsers)");
-        const canvas = await capturePoster();
-        blob = await new Promise((resolve) =>
-          canvas.toBlob(resolve, "image/png")
-        );
+        blob = await capturePoster();
       }
 
       if (!blob) throw new Error("Failed to create image blob");

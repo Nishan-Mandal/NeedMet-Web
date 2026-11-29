@@ -24,7 +24,15 @@ export const adminRoutes = [
   },
   {
     path: "admin/analytics",
-    element: <AnalyticsDashboard />,
+    element: <Navigate to="/admin/analytics/viewers" replace />,
+  },
+  {
+    path: "admin/analytics/viewers",
+    element: <AnalyticsDashboard mode="viewers" />,
+  },
+  {
+    path: "admin/analytics/leads",
+    element: <AnalyticsDashboard mode="leads" />,
   },
   {
     path: "admin/listings",

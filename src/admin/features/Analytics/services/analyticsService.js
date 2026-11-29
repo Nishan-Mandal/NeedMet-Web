@@ -301,6 +301,60 @@ function getBaselineAnalytics(timeRange = "30d") {
 }
 
 /**
+ * Normalizes engagement payload so leaderboard, optimization candidates, and daily lead trends
+ * are always available whether served from the live backend API or baseline telemetry.
+ */
+function enrichEngagementData(engagement = {}) {
+  const listings = Array.isArray(engagement.listings) ? engagement.listings : [];
+
+  const toLeaderboardItem = (item) => ({
+    ...item,
+    calls: item.calls ?? item.phoneClicks ?? 0,
+    whatsapp: item.whatsapp ?? item.whatsappClicks ?? 0,
+  });
+
+  const topPerformers =
+    Array.isArray(engagement.topPerformers) && engagement.topPerformers.length > 0
+      ? engagement.topPerformers.map(toLeaderboardItem)
+      : [...listings]
+          .sort((a, b) => (b.totalLeads || 0) - (a.totalLeads || 0) || (b.views || 0) - (a.views || 0))
+          .slice(0, 5)
+          .map(toLeaderboardItem);
+
+  const lowEngagementListings =
+    Array.isArray(engagement.lowEngagementListings) && engagement.lowEngagementListings.length > 0
+      ? engagement.lowEngagementListings.map(toLeaderboardItem)
+      : [...listings]
+          .sort((a, b) => (a.views || 0) - (b.views || 0) || (a.totalLeads || 0) - (b.totalLeads || 0))
+          .slice(0, 4)
+          .map(toLeaderboardItem);
+
+  let dailyLeadTrends = Array.isArray(engagement.dailyLeadTrends) ? engagement.dailyLeadTrends : [];
+  if (dailyLeadTrends.length === 0 && listings.length > 0) {
+    const dayMap = new Map();
+    listings.forEach((listing) => {
+      (listing.dailyTrends || []).forEach((pt) => {
+        const key = pt.day || pt.date;
+        if (!key) return;
+        const prev = dayMap.get(key) || { day: key, views: 0, leads: 0 };
+        prev.views += Number(pt.views) || 0;
+        prev.leads += Number(pt.leads) || 0;
+        dayMap.set(key, prev);
+      });
+    });
+    dailyLeadTrends = Array.from(dayMap.values());
+  }
+
+  return {
+    ...engagement,
+    listings,
+    topPerformers,
+    lowEngagementListings,
+    dailyLeadTrends,
+  };
+}
+
+/**
  * Fetches analytics telemetry from backend API on-demand (No periodic writes)
  */
 export async function fetchAnalyticsData(timeRange = "30d") {
@@ -308,14 +362,22 @@ export async function fetchAnalyticsData(timeRange = "30d") {
     try {
       const data = await apiRequest(`/admin/analytics?timeRange=${timeRange}`);
       if (data && data.overview) {
-        return { ...data, isLiveFeed: true };
+        return {
+          ...data,
+          engagement: enrichEngagementData(data.engagement),
+          isLiveFeed: true,
+        };
       }
     } catch {
       // Backend not running; fallback to baseline
     }
   }
 
-  return getBaselineAnalytics(timeRange);
+  const baseline = getBaselineAnalytics(timeRange);
+  return {
+    ...baseline,
+    engagement: enrichEngagementData(baseline.engagement),
+  };
 }
 
 /**

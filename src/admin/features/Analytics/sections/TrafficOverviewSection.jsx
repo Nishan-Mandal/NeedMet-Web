@@ -2,8 +2,13 @@ import React from "react";
 import { Compass, Smartphone, MapPin } from "lucide-react";
 import { formatNumber } from "../utils/analyticsFormatters";
 import DonutPieChart from "../components/DonutPieChart";
+import TimeRangePills from "../components/TimeRangePills";
 
-export default function TrafficOverviewSection({ traffic = {} }) {
+export default function TrafficOverviewSection({
+  traffic = {},
+  timeRange,
+  onTimeRangeChange,
+}) {
   const sources = traffic.sources || [];
   const devices = traffic.devices || [];
   const geography = traffic.geography || [];
@@ -37,7 +42,21 @@ export default function TrafficOverviewSection({ traffic = {} }) {
   const totalGeoVisits = geography.reduce((acc, g) => acc + (g.count || 0), 0);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="space-y-4">
+      {onTimeRangeChange && (
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 m-0">
+              Audience & Traffic Acquisition
+            </h3>
+            <p className="text-xs text-slate-500 m-0">
+              Channel sources, device profiles, and regional clusters
+            </p>
+          </div>
+          <TimeRangePills value={timeRange} onChange={onTimeRangeChange} size="sm" />
+        </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
       {/* 1. Traffic Sources Donut */}
       <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
         <div>
@@ -138,6 +157,7 @@ export default function TrafficOverviewSection({ traffic = {} }) {
           <span>GA4: City & Region</span>
           <span className="font-semibold text-slate-600">{geography.length} Regions</span>
         </div>
+      </div>
       </div>
     </div>
   );

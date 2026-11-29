@@ -1,6 +1,8 @@
 import {
   LayoutDashboard,
   BarChart3,
+  Eye,
+  PhoneCall,
   Store,
   ListFilter,
   PlusCircle,
@@ -23,11 +25,25 @@ export const navTree = [
     description: "Overview & Operations",
   },
   {
-    type: "link",
-    to: "/admin/analytics",
+    type: "group",
+    id: "analytics",
     label: "Analytics & Insights",
     icon: BarChart3,
-    description: "Search, traffic & lead metrics",
+    description: "Viewer telemetry & listing leads",
+    children: [
+      {
+        to: "/admin/analytics/viewers",
+        label: "Viewer Analytics",
+        icon: Eye,
+        description: "Views, search & traffic trends",
+      },
+      {
+        to: "/admin/analytics/leads",
+        label: "Listing Leads",
+        icon: PhoneCall,
+        description: "Conversions, calls & lead sources",
+      },
+    ],
   },
   {
     type: "group",

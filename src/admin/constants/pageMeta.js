@@ -1,5 +1,8 @@
 import {
   LayoutDashboard,
+  BarChart3,
+  Eye,
+  PhoneCall,
   Store,
   PlusCircle,
   Images,
@@ -22,6 +25,21 @@ export const PAGE_META = {
     title: "Dashboard",
     description: "Platform overview, metrics and real-time activity",
     icon: LayoutDashboard,
+  },
+  "/admin/analytics": {
+    title: "Analytics & Insights",
+    description: "Viewer behavior, search telemetry, and listing lead performance",
+    icon: BarChart3,
+  },
+  "/admin/analytics/viewers": {
+    title: "Viewer Analytics",
+    description: "Listing views, search discovery, traffic sources, and visitor behavior",
+    icon: Eye,
+  },
+  "/admin/analytics/leads": {
+    title: "Listing Leads",
+    description: "Outbound leads, conversion rates, channel sources, and listing performance",
+    icon: PhoneCall,
   },
   "/admin/listings": {
     title: "Manage Listings",

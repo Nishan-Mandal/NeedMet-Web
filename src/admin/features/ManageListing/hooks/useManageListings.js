@@ -21,6 +21,7 @@ export function useManageListings() {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [selectedListingsMap, setSelectedListingsMap] = useState({});
 
   // Debounce search
   useEffect(() => {
@@ -94,6 +95,12 @@ export function useManageListings() {
         setSuccessMsg(res.message || "Listing archived successfully.");
         setListings((prev) => prev.filter((l) => l.id !== id));
         setTotalCount((c) => Math.max(0, c - 1));
+        setSelectedListingsMap((prev) => {
+          if (!prev[id]) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
         setTimeout(() => setSuccessMsg(""), 3500);
       }
     } catch (err) {
@@ -103,6 +110,44 @@ export function useManageListings() {
       setActionLoadingId(null);
     }
   };
+
+  const toggleSelectListing = useCallback((listing) => {
+    if (!listing?.id) return;
+    setSelectedListingsMap((prev) => {
+      const next = { ...prev };
+      if (next[listing.id]) {
+        delete next[listing.id];
+      } else {
+        next[listing.id] = listing;
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleSelectAllOnPage = useCallback((pageListings = []) => {
+    if (!pageListings.length) return;
+    setSelectedListingsMap((prev) => {
+      const allSelected = pageListings.every((l) => Boolean(prev[l.id]));
+      const next = { ...prev };
+      if (allSelected) {
+        pageListings.forEach((l) => {
+          delete next[l.id];
+        });
+      } else {
+        pageListings.forEach((l) => {
+          if (l?.id) next[l.id] = l;
+        });
+      }
+      return next;
+    });
+  }, []);
+
+  const clearSelection = useCallback(() => {
+    setSelectedListingsMap({});
+  }, []);
+
+  const selectedListings = Object.values(selectedListingsMap);
+  const selectedIds = new Set(Object.keys(selectedListingsMap));
 
   return {
     listings,
@@ -120,6 +165,11 @@ export function useManageListings() {
     successMsg,
     setSuccessMsg,
     actionLoadingId,
+    selectedIds,
+    selectedListings,
+    toggleSelectListing,
+    toggleSelectAllOnPage,
+    clearSelection,
     loadListings,
     handleToggleVerify,
     handleDeleteListing,

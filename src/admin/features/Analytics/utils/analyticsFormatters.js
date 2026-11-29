@@ -28,3 +28,10 @@ export function formatDuration(seconds) {
   if (mins === 0) return `${secs}s`;
   return `${mins}m ${secs}s`;
 }
+
+export function formatGrowth(value) {
+  if (value == null || isNaN(value)) return null;
+  const num = Number(value);
+  const sign = num > 0 ? "+" : "";
+  return `${sign}${num.toFixed(1)}%`;
+}

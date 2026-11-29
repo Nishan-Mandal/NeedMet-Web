@@ -46,17 +46,22 @@ function getRelativeTime(date) {
   });
 }
 
-export default function UserVisitorActivitySection() {
+export default function UserVisitorActivitySection({ mode = "viewers" }) {
   const [visits, setVisits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterType, setFilterType] = useState("all"); // 'all' | 'authenticated' | 'guest'
+  const [leadsOnly, setLeadsOnly] = useState(mode === "leads");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("stream"); // 'stream' | 'journey'
   const [userJourneySearch, setUserJourneySearch] = useState("");
   const [userJourneyVisits, setUserJourneyVisits] = useState([]);
   const [journeyLoading, setJourneyLoading] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(null);
+
+  useEffect(() => {
+    setLeadsOnly(mode === "leads");
+  }, [mode]);
 
   // Fetch recent visits stream
   const fetchVisits = async (isManual = false) => {
@@ -101,18 +106,25 @@ export default function UserVisitorActivitySection() {
     setTimeout(() => setCopiedPhone(null), 2000);
   };
 
-  // Filter stream by search text (user name, phone, or listing name)
+  // Filter stream by lead actions (when leadsOnly is enabled) and search text
   const filteredVisits = useMemo(() => {
-    if (!searchQuery.trim()) return visits;
+    let list = visits;
+    if (leadsOnly) {
+      const leadActions = new Set(["phone", "whatsapp", "directions", "website", "share"]);
+      list = list.filter(
+        (v) => Array.isArray(v.actions) && v.actions.some((a) => leadActions.has(a))
+      );
+    }
+    if (!searchQuery.trim()) return list;
     const q = searchQuery.toLowerCase().trim();
-    return visits.filter(
+    return list.filter(
       (v) =>
         (v.userName && v.userName.toLowerCase().includes(q)) ||
         (v.userPhone && v.userPhone.includes(q)) ||
         (v.listingName && v.listingName.toLowerCase().includes(q)) ||
         (v.visitorId && v.visitorId.toLowerCase().includes(q))
     );
-  }, [visits, searchQuery]);
+  }, [visits, leadsOnly, searchQuery]);
 
   // Quick action badge renderer
   const renderActionBadges = (actions = []) => {
@@ -291,6 +303,19 @@ export default function UserVisitorActivitySection() {
               >
                 <UserX size={13} />
                 <span>Guests Only</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeadsOnly((prev) => !prev)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                  leadsOnly
+                    ? "bg-amber-500 text-white shadow-2xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+                title="Show only visitors who clicked Call, WhatsApp, Directions, Website, or Share"
+              >
+                <Phone size={12} />
+                <span>Converted Leads Only</span>
               </button>
             </div>
 

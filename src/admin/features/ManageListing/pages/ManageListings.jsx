@@ -1,8 +1,11 @@
+import { useState } from "react";
 import ActionHeader from "../../../Components/ActionHeader";
 import { useManageListings } from "../hooks/useManageListings";
 import ListingsTableSection from "../sections/ListingsTableSection";
 import ListingsPaginationSection from "../sections/ListingsPaginationSection";
-import { CheckCircle2, AlertCircle, X } from "lucide-react";
+import BulkPosterDownloadModal from "../sections/BulkPosterDownloadModal";
+import QrPosterModal from "../../../../components/QR/QrPosterModal";
+import { CheckCircle2, AlertCircle, X, Download } from "lucide-react";
 
 export default function ManageListings() {
   const {
@@ -21,10 +24,18 @@ export default function ManageListings() {
     successMsg,
     setSuccessMsg,
     actionLoadingId,
+    selectedIds,
+    selectedListings,
+    toggleSelectListing,
+    toggleSelectAllOnPage,
+    clearSelection,
     loadListings,
     handleToggleVerify,
     handleDeleteListing,
   } = useManageListings();
+
+  const [posterListing, setPosterListing] = useState(null);
+  const [bulkDownloadOpen, setBulkDownloadOpen] = useState(false);
 
   return (
     <div className="space-y-6 w-full">
@@ -81,12 +92,48 @@ export default function ManageListings() {
         actionTo="/admin/listings/new"
       />
 
+      {/* Bulk Selection Action Bar */}
+      {selectedListings.length > 0 && (
+        <div className="px-4 py-3 rounded-2xl bg-[#e8f5ee] border border-[#d1fae5] flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-3 text-sm text-[#0f5c3e]">
+            <span className="font-bold">
+              {selectedListings.length}{" "}
+              {selectedListings.length === 1 ? "listing" : "listings"} selected
+            </span>
+            <button
+              type="button"
+              onClick={clearSelection}
+              className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer"
+            >
+              Clear selection
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setBulkDownloadOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white font-bold text-xs sm:text-sm transition cursor-pointer shadow-xs"
+          >
+            <Download size={15} />
+            <span>
+              {selectedListings.length === 1
+                ? "Download Poster"
+                : `Download Posters (${selectedListings.length})`}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Main Listings Table Section */}
       <ListingsTableSection
         loading={loading}
         listings={listings}
         searchQuery={searchQuery}
         actionLoadingId={actionLoadingId}
+        selectedIds={selectedIds}
+        onToggleSelect={toggleSelectListing}
+        onToggleSelectAll={toggleSelectAllOnPage}
+        onOpenPoster={setPosterListing}
         onToggleVerify={handleToggleVerify}
         onDeleteListing={handleDeleteListing}
       />
@@ -98,6 +145,30 @@ export default function ManageListings() {
           totalPages={totalPages}
           totalCount={totalCount}
           onPageChange={setPage}
+        />
+      )}
+
+      {/* Single Listing Poster Preview & Download Modal */}
+      <QrPosterModal
+        open={Boolean(posterListing)}
+        listing={posterListing}
+        onClose={() => setPosterListing(null)}
+      />
+
+      {/* Bulk Poster Download Progress Modal */}
+      {bulkDownloadOpen && (
+        <BulkPosterDownloadModal
+          open={bulkDownloadOpen}
+          listings={selectedListings}
+          onClose={() => setBulkDownloadOpen(false)}
+          onSuccess={(msg) => {
+            setSuccessMsg(msg);
+            setTimeout(() => setSuccessMsg(""), 4000);
+          }}
+          onError={(msg) => {
+            setErrorMsg(msg);
+            setTimeout(() => setErrorMsg(""), 4500);
+          }}
         />
       )}
     </div>

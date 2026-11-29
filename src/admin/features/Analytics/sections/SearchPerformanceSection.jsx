@@ -2,8 +2,13 @@ import React from "react";
 import { Search, AlertCircle, BarChart2 } from "lucide-react";
 import { formatNumber, formatPercent } from "../utils/analyticsFormatters";
 import InteractiveBarPlot from "../components/InteractiveBarPlot";
+import TimeRangePills from "../components/TimeRangePills";
 
-export default function SearchPerformanceSection({ search = {} }) {
+export default function SearchPerformanceSection({
+  search = {},
+  timeRange,
+  onTimeRangeChange,
+}) {
   const topQueries = search.topQueries || [];
   const zeroResultQueries = search.zeroResultQueries || [];
   const dailyTrends = search.dailyTrends || [];
@@ -27,9 +32,18 @@ export default function SearchPerformanceSection({ search = {} }) {
                 </p>
               </div>
             </div>
-            <span className="text-xs font-semibold text-slate-500">
-              {topQueries.length} Keywords
-            </span>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="text-xs font-semibold text-slate-500">
+                {topQueries.length} Keywords
+              </span>
+              {onTimeRangeChange && (
+                <TimeRangePills
+                  value={timeRange}
+                  onChange={onTimeRangeChange}
+                  size="xs"
+                />
+              )}
+            </div>
           </div>
 
           {/* Table */}

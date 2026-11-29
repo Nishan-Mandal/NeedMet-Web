@@ -11,11 +11,15 @@ import {
   ExternalLink,
   Trash2,
   BarChart2,
+  QrCode,
 } from "lucide-react";
 
 export default function ListingItemRow({
   item,
   isActionLoading = false,
+  isSelected = false,
+  onToggleSelect,
+  onOpenPoster,
   onToggleVerify,
   onDeleteListing,
 }) {
@@ -28,7 +32,16 @@ export default function ListingItemRow({
       : null;
 
   return (
-    <tr className="hover:bg-[#e8f5ee]/30 transition">
+    <tr className={`transition ${isSelected ? "bg-[#e8f5ee]/50" : "hover:bg-[#e8f5ee]/30"}`}>
+      <td className="pl-5 pr-2 py-4 w-10">
+        <input
+          type="checkbox"
+          checked={isSelected}
+          onChange={() => onToggleSelect?.(item)}
+          aria-label={`Select ${item.name || "listing"}`}
+          className="w-4 h-4 rounded border-slate-300 text-[#0f5c3e] focus:ring-[#0f5c3e] accent-[#0f5c3e] cursor-pointer"
+        />
+      </td>
       <td className="px-5 py-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
@@ -104,6 +117,16 @@ export default function ListingItemRow({
           >
             {isVerified ? <XCircle size={13} /> : <CheckCircle2 size={13} />}
             <span>{isVerified ? "Unverify" : "Verify"}</span>
+          </button>
+
+          {/* Download / View QR Poster */}
+          <button
+            type="button"
+            onClick={() => onOpenPoster?.(item)}
+            className="p-1.5 rounded-lg bg-[#e8f5ee] hover:bg-[#d1fae5] text-[#0f5c3e] border border-[#d1fae5] transition cursor-pointer"
+            title="View & Download Poster"
+          >
+            <QrCode size={14} />
           </button>
 
           {/* Public Link */}

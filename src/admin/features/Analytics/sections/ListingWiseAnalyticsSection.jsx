@@ -18,16 +18,24 @@ import {
   formatCompactNumber,
 } from "../utils/analyticsFormatters";
 import ListingDetailAnalyticsModal from "./ListingDetailAnalyticsModal";
+import TimeRangePills from "../components/TimeRangePills";
 
 export default function ListingWiseAnalyticsSection({
   listings = [],
   timeRange = "30d",
+  onTimeRangeChange,
+  defaultSortBy = "views_desc",
+  hideVisitorsTab = false,
 }) {
   const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [sortBy, setSortBy] = useState("views_desc");
+  const [sortBy, setSortBy] = useState(defaultSortBy);
   const [activeModalListing, setActiveModalListing] = useState(null);
+
+  useEffect(() => {
+    setSortBy(defaultSortBy);
+  }, [defaultSortBy]);
 
   useEffect(() => {
     const q = searchParams.get("search");
@@ -103,9 +111,18 @@ export default function ListingWiseAnalyticsSection({
           </p>
         </div>
 
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-          {filteredListings.length} of {listings.length} Listings
-        </span>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {onTimeRangeChange && (
+            <TimeRangePills
+              value={timeRange}
+              onChange={onTimeRangeChange}
+              size="sm"
+            />
+          )}
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            {filteredListings.length} of {listings.length} Listings
+          </span>
+        </div>
       </div>
 
       {/* Filter & Search Controls Bar */}
@@ -279,6 +296,7 @@ export default function ListingWiseAnalyticsSection({
         isOpen={Boolean(activeModalListing)}
         onClose={() => setActiveModalListing(null)}
         timeRange={timeRange}
+        hideVisitorsTab={hideVisitorsTab}
       />
     </div>
   );

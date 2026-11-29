@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Store } from "lucide-react";
 import ListingItemRow from "./ListingItemRow";
 
@@ -7,9 +7,25 @@ export default function ListingsTableSection({
   listings = [],
   searchQuery = "",
   actionLoadingId = null,
+  selectedIds = new Set(),
+  onToggleSelect,
+  onToggleSelectAll,
+  onOpenPoster,
   onToggleVerify,
   onDeleteListing,
 }) {
+  const selectAllRef = useRef(null);
+  const selectedOnPageCount = listings.filter((l) => selectedIds.has(l.id)).length;
+  const allOnPageSelected =
+    listings.length > 0 && selectedOnPageCount === listings.length;
+  const someOnPageSelected =
+    selectedOnPageCount > 0 && selectedOnPageCount < listings.length;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someOnPageSelected;
+    }
+  }, [someOnPageSelected]);
   if (loading) {
     return (
       <div className="p-12 text-center text-slate-400 text-sm animate-pulse">
@@ -37,6 +53,16 @@ export default function ListingsTableSection({
       <table className="w-full text-left text-sm text-slate-700">
         <thead className="bg-[#f7faf8] text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200 font-bold">
           <tr>
+            <th className="pl-5 pr-2 py-3.5 w-10">
+              <input
+                ref={selectAllRef}
+                type="checkbox"
+                checked={allOnPageSelected}
+                onChange={() => onToggleSelectAll?.(listings)}
+                aria-label="Select all listings on this page"
+                className="w-4 h-4 rounded border-slate-300 text-[#0f5c3e] focus:ring-[#0f5c3e] accent-[#0f5c3e] cursor-pointer"
+              />
+            </th>
             <th className="px-5 py-3.5">Business Name</th>
             <th className="px-5 py-3.5">Category</th>
             <th className="px-5 py-3.5">Contact & Location</th>
@@ -50,6 +76,9 @@ export default function ListingsTableSection({
               key={item.id}
               item={item}
               isActionLoading={actionLoadingId === item.id}
+              isSelected={selectedIds.has(item.id)}
+              onToggleSelect={onToggleSelect}
+              onOpenPoster={onOpenPoster}
               onToggleVerify={onToggleVerify}
               onDeleteListing={onDeleteListing}
             />

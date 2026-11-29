@@ -50,6 +50,7 @@ export default function ListingDetailAnalyticsModal({
   isOpen,
   onClose,
   timeRange = "30d",
+  hideVisitorsTab = false,
 }) {
   const [activeTab, setActiveTab] = useState("overview"); // 'overview' | 'visitors'
   const [visitors, setVisitors] = useState([]);
@@ -142,35 +143,37 @@ export default function ListingDetailAnalyticsModal({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-          <button
-            type="button"
-            onClick={() => setActiveTab("overview")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeTab === "overview"
-                ? "bg-[#0f5c3e] text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 bg-slate-100/80"
-            }`}
-          >
-            <BarChart2 size={14} />
-            <span>Overview & Channels</span>
-          </button>
+        {!hideVisitorsTab && (
+          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab("overview")}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                activeTab === "overview"
+                  ? "bg-[#0f5c3e] text-white shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 bg-slate-100/80"
+              }`}
+            >
+              <BarChart2 size={14} />
+              <span>Overview & Channels</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("visitors")}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeTab === "visitors"
-                ? "bg-[#0f5c3e] text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 bg-slate-100/80"
-            }`}
-          >
-            <Users size={14} />
-            <span>Visitors & Leads</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("visitors")}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                activeTab === "visitors"
+                  ? "bg-[#0f5c3e] text-white shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 bg-slate-100/80"
+              }`}
+            >
+              <Users size={14} />
+              <span>Visitors & Leads</span>
+            </button>
+          </div>
+        )}
 
-        {activeTab === "overview" && (
+        {(hideVisitorsTab || activeTab === "overview") && (
           <div className="space-y-6">
             {/* 4 Single-Listing Metric Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -286,7 +289,7 @@ export default function ListingDetailAnalyticsModal({
     )}
 
     {/* Visitors Tab Content */}
-    {activeTab === "visitors" && (
+    {!hideVisitorsTab && activeTab === "visitors" && (
       <div className="space-y-4">
         <div className="flex items-center justify-between pb-2 border-b border-slate-100">
           <div>
