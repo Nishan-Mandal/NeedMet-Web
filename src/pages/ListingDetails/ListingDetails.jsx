@@ -5,6 +5,7 @@ import {
   OpeningHoursCard,
   DetailInfoCard,
   RatingsV2,
+  ListingLinksModal,
 } from './Sections';
 
 import {
@@ -30,7 +31,7 @@ import {
 } from '../../services/firebase/firestore/listingService.js';
 import { useQuery } from '@tanstack/react-query';
 import { TimeSlot } from '../../data/model/listingModel.js';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { SubmitIcon, BackIcon } from '../../assets/collection.jsx';
 import { useListingDraft } from '../../contexts/listingDraftContext';
 import { useAuth } from '../../contexts/authContext.jsx';
@@ -60,6 +61,22 @@ function ListingDetails() {
 
   const [searchParams] = useSearchParams();
   const shouldOpenReviewModal = searchParams.get('show') === 'review_modal';
+  const shouldOpenLinksModal = searchParams.get('show') === 'links_modal';
+
+  const [showLinksModal, setShowLinksModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+
+  useEffect(() => {
+    if (shouldOpenLinksModal) {
+      setShowLinksModal(true);
+    }
+  }, [shouldOpenLinksModal]);
+
+  useEffect(() => {
+    if (shouldOpenReviewModal) {
+      setShowReviewModal(true);
+    }
+  }, [shouldOpenReviewModal]);
 
   const { listingId, slug: routeSlug } = useParams();
 
@@ -261,11 +278,23 @@ function ListingDetails() {
               ratingStats={listing.ratingStats}
               avgRatings={listing.factorAvgRatings}
               listingId={listingId}
-              openReviewModal={shouldOpenReviewModal}
+              openReviewModal={showReviewModal}
+              onCloseReviewModal={() => setShowReviewModal(false)}
             />
           </div>
         </div>
       </div>
+
+      {/* Quick Links & Socials Modal */}
+      <ListingLinksModal
+        isOpen={showLinksModal}
+        onClose={() => setShowLinksModal(false)}
+        listing={listing}
+        onOpenReviewModal={() => {
+          setShowLinksModal(false);
+          setShowReviewModal(true);
+        }}
+      />
 
       {/* Loading overlay for preview submit */}
       {submittingPreview && <Loader text={uploadProgress} />}

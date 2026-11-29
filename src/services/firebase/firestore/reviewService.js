@@ -67,6 +67,8 @@ export const submitListingReview = async ({
   factorRatings,
   comment = "",
   user = null,
+  userName = "Anonymous",
+  userId = "anonymous",
 }) => {
   try {
     const listingRef = doc(firestore, "listings", listingId);
@@ -129,8 +131,8 @@ export const submitListingReview = async ({
 
       const reviewData = {
         reviewId: reviewRef.id,
-        userId: user?.uid || "anonymous",
-        userName: user?.displayName || user?.name || "Anonymous",
+        userId: user?.uid || userId || "anonymous",
+        userName: user?.displayName || user?.name || userName?.trim() || "Anonymous",
         rating: avgRating,
         factorRatings,
         comment: (comment || "").trim(),

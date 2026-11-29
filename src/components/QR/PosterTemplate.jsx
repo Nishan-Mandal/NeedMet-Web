@@ -1,208 +1,178 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/authContext.jsx";
-import bgImage from "../../assets/poster-template.png";
-import igIcon from "../../assets/instagram.svg";
-import fbIcon from "../../assets/facebook.png";
-import waIcon from "../../assets/whatsapp.svg";
-import webIcon from "../../assets/website.svg";
-import linkedinIcon from "../../assets/linkedin.svg";
-import mapsIcon from "../../assets/maps.png";
+import bgImage from "../../assets/standee-template.png";
+import companyLogo from "../../assets/companyLogo.png";
+import { cleanAddress } from "../../utils/address.utils.js";
 
-const IcUser = () => (
-  <svg viewBox="0 0 24 24" fill="white" width="30" height="30">
-    <path d="M12 12c2.65 0 4.8-2.15 4.8-4.8S14.65 2.4 12 2.4 7.2 4.55 7.2 7.2 9.35 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
-  </svg>
-);
-const IcPhone = () => (
-  <svg viewBox="0 0 24 24" fill="white" width="30" height="30">
-    <path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.32.57 3.58.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.29 21 3 13.71 3 5c0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.27.2 2.5.57 3.65.1.33.02.7-.24.97L6.6 10.8z"/>
-  </svg>
-);
-const IcLocation = () => (
-  <svg viewBox="0 0 24 24" fill="white" width="30" height="30">
-    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/>
-  </svg>
-);
+const BASE_LOCATION_FONT_SIZE = 11;
+const MIN_LOCATION_FONT_SIZE = 4;
 
-export default function SriSaiPoster({listing = {}, qrImage, socialQrs = {}}) {
+export default function SriSaiPoster({ listing = {}, qrImage }) {
   const { userLoggedIn = false } = useAuth() || {};
   const phoneValue = listing?.phone || listing?.alternatePhone;
   const displayPhone = userLoggedIn
     ? (phoneValue ? `+91 ${phoneValue}` : "N/A")
     : "+91 ••••• •••••";
+
+  const nameLength = listing?.name?.length || 0;
   const nameH1Class =
-    listing?.name?.length >= 30
-      ? "text-[60px] font-black text-[#1a5c2e] tracking-tight leading-none text-center mb-6"
-      : listing?.name?.length >= 19
-      ? "text-[80px] font-black text-[#1a5c2e] tracking-tight leading-none text-center mb-6"
-      : "text-[100px] font-black text-[#1a5c2e] tracking-tight leading-none text-center mb-6";
+    nameLength >= 35
+      ? "text-[21px]"
+      : nameLength >= 24
+      ? "text-[24px]"
+      : nameLength >= 15
+      ? "text-[27px]"
+      : "text-[32px]";
 
-  const ownerClass =
-    listing?.ownerName?.length >= 30
-      ? "text-[1.2rem] font-bold text-[#111]"
-      : "text-[1.5rem] font-bold text-[#111]";
+  const ownerName = listing?.ownerName || listing?.owner || "Authorized Partner";
+  const location = cleanAddress(
+    listing?.city || listing?.address,
+    "Available On Location"
+  );
 
-  const addressClass =
-    listing?.address?.length >= 50
-      ? "text-[1rem] font-bold text-[#111]"
-      : listing?.address?.length >= 30
-      ? "text-[1.2rem] font-bold text-[#111]"
-      : "text-[1.5rem] font-bold text-[#111]";
+  const locationContainerRef = useRef(null);
+  const locationTextRef = useRef(null);
+  const [locationFontSize, setLocationFontSize] = useState(BASE_LOCATION_FONT_SIZE);
+
+  useLayoutEffect(() => {
+    let cancelled = false;
+
+    const fitLocationText = () => {
+      const containerEl = locationContainerRef.current;
+      const textEl = locationTextRef.current;
+      if (!containerEl || !textEl) return;
+
+      const availableWidth = containerEl.clientWidth;
+      if (!availableWidth) return;
+
+      textEl.style.fontSize = `${BASE_LOCATION_FONT_SIZE}px`;
+      let nextSize = BASE_LOCATION_FONT_SIZE;
+
+      if (textEl.scrollWidth > availableWidth) {
+        const ratio = availableWidth / textEl.scrollWidth;
+        nextSize = Math.max(
+          MIN_LOCATION_FONT_SIZE,
+          Math.floor(BASE_LOCATION_FONT_SIZE * ratio * 10) / 10
+        );
+        textEl.style.fontSize = `${nextSize}px`;
+
+        let guard = 0;
+        while (
+          textEl.scrollWidth > availableWidth &&
+          nextSize > MIN_LOCATION_FONT_SIZE &&
+          guard < 24
+        ) {
+          nextSize = Math.max(
+            MIN_LOCATION_FONT_SIZE,
+            Math.round((nextSize - 0.25) * 100) / 100
+          );
+          textEl.style.fontSize = `${nextSize}px`;
+          guard += 1;
+        }
+      }
+
+      if (!cancelled) {
+        setLocationFontSize(nextSize);
+      }
+    };
+
+    fitLocationText();
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) fitLocationText();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location]);
 
   return (
-    <div className="relative w-[1240px] max-w-full bg-white inline-block font-sans">
-      <img src={bgImage} alt="" className="block w-full h-auto select-none pointer-events-none" draggable={false} />
-      <div className="absolute inset-0">
-        <div className="absolute top-[14%] left-1/2 -translate-x-1/2 w-[88%] flex flex-col items-center gap-[3px]">
-          <div className="flex items-center gap-3.5">
-            <h1 className={nameH1Class}>
-              {listing?.name}
-            </h1>
-          </div>
+    <div className="relative w-[768px] h-[1152px] bg-white inline-block font-sans select-none overflow-hidden">
+      {/* BACKGROUND STANDEE TEMPLATE MATCHING Needmet.svg */}
+      <img
+        src={bgImage}
+        alt="NeedMet Standee"
+        className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+        draggable={false}
+      />
 
-          <div className="flex items-center gap-2.5">
-            <h2 className="font-extrabold text-[clamp(16px,2.9vw,26px)] text-[#1a5c2e] tracking-[3px] uppercase border-y-[2.5px] border-[#1a5c2e] px-8 py-1 whitespace-nowrap mb-4">
+      <div className="absolute inset-0 pointer-events-none">
+        {/* BUSINESS NAME */}
+        <div className="absolute top-[19.5%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[82%] flex items-center justify-center text-center">
+          <h1
+            className={`${nameH1Class} text-white font-black tracking-tight leading-[1.12] text-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]`}
+          >
+            {listing?.name}
+          </h1>
+        </div>
+
+        {/* CATEGORY (INSIDE GOLDEN PILL) */}
+        {listing?.category && (
+          <div className="absolute top-[24.3%] left-[50.5%] -translate-x-1/2 -translate-y-1/2 max-w-[210px] truncate text-center">
+            <span className="text-[#043220] font-black text-[13.5px] tracking-[2px] uppercase whitespace-nowrap">
               {listing.category}
-            </h2>
+            </span>
+          </div>
+        )}
+
+        {/* CENTRAL QR CODE (TAKES FULL FRAME AREA WITH CENTER COMPANY LOGO) */}
+        <div className="absolute top-[58.2%] left-[50.5%] -translate-x-1/2 -translate-y-1/2 w-[412px] h-[400px] bg-white rounded-[24px] p-2.5 shadow-sm flex items-center justify-center">
+          <div className="relative w-full h-full flex items-center justify-center">
+            {qrImage ? (
+              <>
+                <img
+                  src={qrImage}
+                  alt="Scan to Review & Rate Us"
+                  className="w-full h-full object-contain rounded-xl"
+                />
+                {/* COMPANY LOGO AT QR CENTER */}
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70px] h-[70px] bg-white rounded-full p-1.5 shadow-md border-[3px] border-white flex items-center justify-center">
+                  <img
+                    src={companyLogo}
+                    alt="NeedMet Logo"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="w-full h-full bg-gray-100 rounded-xl flex items-center justify-center text-gray-400 font-bold text-sm">
+                Generating QR...
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="absolute top-[52.5%] left-[49.7%] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
-          <img src={qrImage} alt="Scan to Review" className="w-[clamp(160px,70%,300px)] h-[clamp(160px,70%,300px)] object-contain rounded-[10px]" />
+        {/* CONTACT BAR: OWNER (VERTICALLY CENTERED WITH ICON) */}
+        <div
+          className="absolute top-[78.85%] left-[24.5%] -translate-y-1/2 w-[14%] h-[28px] flex items-center leading-none text-[11px] font-extrabold text-[#0d0d0d] truncate"
+          title={ownerName}
+        >
+          {ownerName}
         </div>
 
-        <div className="absolute top-[64%] left-[7.3%] w-[85%] flex items-stretch bg-[#e8f5eeaa] border-[1.5px] border-[#ddd] rounded-[13px] overflow-hidden py-3">
-          <div className="flex items-start gap-3 flex-1 px-4">
-            <div className="w-[55px] h-[55px] rounded-full bg-[#1a5c2e] flex items-center justify-center shrink-0">
-              <IcUser />
-            </div>
-            <div className="flex flex-col justify-center">
-              <p className="text-[1.6rem] font-bold text-[#888] tracking-wider uppercase mb-[3px]">OWNER</p>
-              <p className={ownerClass}>{listing?.ownerName}</p>
-            </div>
-          </div>
-
-          <div className="w-[1.5px] self-stretch bg-[#ddd] shrink" />
-
-          <div className="flex items-start gap-3 flex-1 px-4">
-            <div className="w-[55px] h-[55px] rounded-full bg-[#1a5c2e] flex items-center justify-center shrink-0">
-              <IcPhone />
-            </div>
-            <div className="flex flex-col justify-center">
-              <p className="text-[1.6rem] font-bold text-[#888] tracking-wider uppercase mb-[3px]">PHONE</p>
-              <p className="text-[1.5rem] font-bold text-[#111]">{displayPhone}</p>
-            </div>
-          </div>
-
-          <div className="w-[1.5px] self-stretch bg-[#ddd] shrink" />
-
-          <div className="flex items-start gap-3 flex-1 px-4">
-            <div className="w-[55px] h-[55px] rounded-full bg-[#1a5c2e] flex items-center justify-center shrink-0">
-              <IcLocation />
-            </div>
-            <div className="flex flex-col justify-center">
-              <p className="text-[1.6rem] font-bold text-[#888] tracking-wider uppercase mb-[3px]">LOCATION</p>
-              <p className={addressClass}>{listing?.address}</p>
-            </div>
-          </div>
+        {/* CONTACT BAR: PHONE (VERTICALLY CENTERED WITH ICON) */}
+        <div
+          className="absolute top-[78.85%] left-[45.0%] -translate-y-1/2 w-[16%] h-[28px] flex items-center leading-none text-[11px] font-extrabold text-[#0d0d0d] truncate"
+          title={displayPhone}
+        >
+          {displayPhone}
         </div>
 
-        <div className="absolute top-[72.2%] left-[3.8%] w-[92.4%] flex flex-col items-center">
-          <div className="w-full text-center text-[clamp(12px,1.6vw,16px)] font-extrabold tracking-wider text-[#1a5c2e] mb-3">
-            <p className="text-[2rem] border-t-[2.5px] border-[#1a5c2e54] inline pt-1">FOLLOW US ON SOCIAL MEDIA</p>
-          </div>
-
-          <div className="relative w-full flex justify-center items-start gap-20">
-            {socialQrs.instagram && (
-              <div className="flex flex-col items-center gap-2">
-                <img
-                  src={igIcon}
-                  alt="Instagram"
-                  className="w-[30px] h-[30px] object-contain"
-                />
-                <img
-                  src={socialQrs.instagram}
-                  alt="Instagram QR"
-                  className="w-[110px] h-[110px] object-contain rounded-lg border-[1.5px] border-[#e5e5e5] bg-white p-1"
-                />
-              </div>
-            )}
-
-            {socialQrs.facebook && (
-              <div className="flex flex-col items-center gap-2">
-                <img
-                  src={fbIcon}
-                  alt="Facebook"
-                  className="w-[30px] h-[30px] object-contain"
-                />
-                <img
-                  src={socialQrs.facebook}
-                  alt="Facebook QR"
-                  className="w-[110px] h-[110px] object-contain rounded-lg border-[1.5px] border-[#e5e5e5] bg-white p-1"
-                />
-              </div>
-            )}
-
-            {socialQrs.whatsapp && (
-              <div className="flex flex-col items-center gap-2">
-                <img
-                  src={waIcon}
-                  alt="WhatsApp"
-                  className="w-[30px] h-[30px] object-contain"
-                />
-                <img
-                  src={socialQrs.whatsapp}
-                  alt="WhatsApp QR"
-                  className="w-[110px] h-[110px] object-contain rounded-lg border-[1.5px] border-[#e5e5e5] bg-white p-1"
-                />
-              </div>
-            )}
-
-            {socialQrs.website && (
-              <div className="flex flex-col items-center gap-2">
-                <img
-                  src={webIcon}
-                  alt="Website"
-                  className="w-[30px] h-[30px] object-contain"
-                />
-                <img
-                  src={socialQrs.website}
-                  alt="Website QR"
-                  className="w-[110px] h-[110px] object-contain rounded-lg border-[1.5px] border-[#e5e5e5] bg-white p-1"
-                />
-              </div>
-            )}
-
-            {socialQrs.linkedin && (
-              <div className="flex flex-col items-center gap-2">
-                <img
-                  src={linkedinIcon}
-                  alt="LinkedIn"
-                  className="w-[30px] h-[30px] object-contain"
-                />
-                <img
-                  src={socialQrs.linkedin}
-                  alt="LinkedIn QR"
-                  className="w-[110px] h-[110px] object-contain rounded-lg border-[1.5px] border-[#e5e5e5] bg-white p-1"
-                />
-              </div>
-            )}
-
-            {socialQrs.maps && (
-              <div className="flex flex-col items-center gap-2">
-                <img
-                  src={mapsIcon}
-                  alt="Maps"
-                  className="w-[30px] h-[30px] object-contain"
-                />
-                <img
-                  src={socialQrs.maps}
-                  alt="Maps QR"
-                  className="w-[110px] h-[110px] object-contain rounded-lg border-[1.5px] border-[#e5e5e5] bg-white p-1"
-                />
-              </div>
-            )}
-          </div>
+        {/* CONTACT BAR: LOCATION (VERTICALLY CENTERED WITH ICON) */}
+        <div
+          ref={locationContainerRef}
+          className="absolute top-[78.85%] left-[65.5%] -translate-y-1/2 w-[14%] h-[28px] flex items-center overflow-hidden"
+          title={location}
+        >
+          <span
+            ref={locationTextRef}
+            className="whitespace-nowrap leading-none font-extrabold text-[#0d0d0d]"
+            style={{ fontSize: `${locationFontSize}px` }}
+          >
+            {location}
+          </span>
         </div>
       </div>
     </div>

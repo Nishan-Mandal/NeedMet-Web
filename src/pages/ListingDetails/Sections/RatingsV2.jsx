@@ -142,6 +142,7 @@ export default function RatingsV2({
   avgRatings = {},
   listingId,
   openReviewModal,
+  onCloseReviewModal,
 }) {
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
@@ -153,9 +154,13 @@ export default function RatingsV2({
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (openReviewModal) setShowReviewModal(true);
+    setShowReviewModal(Boolean(openReviewModal));
   }, [openReviewModal]);
 
+  const handleCloseReviewModal = () => {
+    setShowReviewModal(false);
+    if (onCloseReviewModal) onCloseReviewModal();
+  };
   const handleSubmitReview = async (factorRatings, comment) => {
     const response = await submitListingReview({
       listingId,
@@ -167,7 +172,7 @@ export default function RatingsV2({
       showToast('Thank you! Your review has been submitted.', 'success');
       await queryClient.invalidateQueries({ queryKey: ["reviews", listingId] });
       await queryClient.invalidateQueries({ queryKey: ["listingById", listingId] });
-      setShowReviewModal(false);
+      handleCloseReviewModal();
     } else {
       showToast(response?.message || 'Failed to submit review. Please try again.', 'error');
     }
@@ -558,8 +563,8 @@ export default function RatingsV2({
       {/* Add Review Modal */}
       <AddReviewModal
         isOpen={showReviewModal}
-        onClose={() => setShowReviewModal(false)}
-        listingName={listingName}
+        onClose={handleCloseReviewModal}
+        listingName={listingName || "This Listing"}
         initialRating={initialSelectedRating}
         onSubmit={handleSubmitReview}
       />
