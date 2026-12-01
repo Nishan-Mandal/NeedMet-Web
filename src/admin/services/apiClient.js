@@ -32,16 +32,26 @@ export async function apiRequest(endpoint, options = {}) {
     throw error;
   }
 
+  const { timeoutMs = 8000, ...fetchOptions } = options;
   const headers = await getAuthHeaders();
   const url = `${API_BASE}${endpoint}`;
 
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      ...headers,
-      ...(options.headers || {}),
-    },
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response;
+  try {
+    response = await fetch(url, {
+      ...fetchOptions,
+      signal: fetchOptions.signal || controller.signal,
+      headers: {
+        ...headers,
+        ...(fetchOptions.headers || {}),
+      },
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 
   const data = await response.json().catch(() => ({}));
 

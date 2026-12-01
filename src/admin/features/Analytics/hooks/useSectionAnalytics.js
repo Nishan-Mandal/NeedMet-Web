@@ -24,6 +24,7 @@ export function useSectionAnalytics(globalTimeRange = "30d", globalAnalytics = n
     enabled: !isUsingGlobal,
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
+    retry: false,
   });
 
   return {

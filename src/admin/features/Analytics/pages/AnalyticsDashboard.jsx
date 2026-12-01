@@ -30,13 +30,36 @@ export default function AnalyticsDashboard({ mode }) {
     refreshing,
     error,
     refresh,
-  } = useAnalyticsOverview();
+  } = useAnalyticsOverview({ enabled: activeDashboard === "viewers" });
 
   if (activeDashboard === "viewers" && loading && !analytics) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3 text-slate-500">
         <Loader2 size={32} className="animate-spin text-[#0f5c3e]" />
-        <p className="text-sm font-medium">Aggregating telemetry datasets...</p>
+        <p className="text-sm font-medium">Loading GA4 & Algolia analytics...</p>
+      </div>
+    );
+  }
+
+  if (activeDashboard === "viewers" && error && !analytics) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-4 p-6">
+        <div className="max-w-lg w-full p-5 rounded-2xl bg-red-50 border border-red-200 text-red-900 space-y-3">
+          <div className="flex items-center gap-2.5 font-bold text-sm">
+            <AlertCircle size={18} className="shrink-0 text-red-600" />
+            <span>Failed to load analytics data</span>
+          </div>
+          <p className="text-xs font-mono bg-white/80 p-3 rounded-xl border border-red-200/80 text-red-800 break-words m-0">
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={() => refresh()}
+            className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
@@ -58,6 +81,16 @@ export default function AnalyticsDashboard({ mode }) {
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-3 text-sm">
           <AlertCircle size={18} className="shrink-0 text-amber-600" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {!error && activeDashboard === "viewers" && analytics && !analytics.isApiConfigured && (
+        <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 flex items-center gap-3 text-xs sm:text-sm">
+          <AlertCircle size={18} className="shrink-0 text-blue-600" />
+          <span>
+            GA4 (<code className="font-mono">VITE_MEASUREMENT_ID</code>) and Algolia event tracking are active, but{" "}
+            <code className="font-mono">VITE_API_URL</code> is not configured to pull GA4/Algolia report counts into this dashboard yet.
+          </span>
         </div>
       )}
 

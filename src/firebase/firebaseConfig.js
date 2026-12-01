@@ -26,17 +26,19 @@ export const auth = getAuth(app);
 
 // Initialize Analytics conditionally with graceful dev fallback
 let analytics = null;
+let analyticsReady = null;
 if (typeof window !== "undefined" && firebaseConfig.measurementId) {
-  isSupported().then((supported) => {
-    if (supported) {
-      analytics = getAnalytics(app);
-    }
-  }).catch(() => {
-    // Analytics not supported or blocked in current environment
-  });
+  analyticsReady = isSupported()
+    .then((supported) => {
+      if (supported) {
+        analytics = getAnalytics(app);
+      }
+      return analytics;
+    })
+    .catch(() => null);
 }
 
-export { analytics };
+export { analytics, analyticsReady };
 
 // Initialize Firestore with IndexedDB Multi-Tab Offline Persistence
 let firestoreInstance;

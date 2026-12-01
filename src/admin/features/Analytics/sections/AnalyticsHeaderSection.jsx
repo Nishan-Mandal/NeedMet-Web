@@ -50,7 +50,7 @@ export default function AnalyticsHeaderSection({
               }`}
             >
               <Sparkles size={11} />
-              <span>{isLiveFeed ? "Live Feed" : "Baseline Telemetry"}</span>
+              <span>{isLiveFeed ? "GA4 & Algolia Live" : "Awaiting Backend API"}</span>
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 m-0">

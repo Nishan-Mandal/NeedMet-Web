@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchAnalyticsData } from "../services/analyticsService";
 
-export function useAnalyticsOverview() {
+export function useAnalyticsOverview({ enabled = true } = {}) {
   const [timeRange, setTimeRange] = useState("30d"); // "7d" | "30d" | "90d"
 
   const {
@@ -14,8 +14,10 @@ export function useAnalyticsOverview() {
   } = useQuery({
     queryKey: ["adminAnalytics", timeRange],
     queryFn: () => fetchAnalyticsData(timeRange),
+    enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes fresh
     gcTime: 30 * 60 * 1000,
+    retry: false,
   });
 
   return {

@@ -1,4 +1,4 @@
-import { analytics } from "../../firebase/firebaseConfig";
+import { analytics, analyticsReady } from "../../firebase/firebaseConfig";
 import { logEvent } from "firebase/analytics";
 import { getVisitorId } from "../../utils/visitorIdentity";
 import { recordListingVisit, recordListingAction } from "../firebase/firestore/visitTrackingService";
@@ -10,10 +10,11 @@ const IS_DEV = import.meta.env.DEV;
 /**
  * Dispatches an event to Firebase Analytics / GA4 safely
  */
-export function trackEvent(eventName, params = {}) {
+export async function trackEvent(eventName, params = {}) {
   try {
-    if (analytics) {
-      logEvent(analytics, eventName, params);
+    const instance = analytics || (analyticsReady ? await analyticsReady : null);
+    if (instance) {
+      logEvent(instance, eventName, params);
     }
     if (IS_DEV) {
       console.debug(`[Analytics Event: ${eventName}]`, params);

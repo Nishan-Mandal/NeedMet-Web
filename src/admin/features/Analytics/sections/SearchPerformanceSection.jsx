@@ -58,27 +58,35 @@ export default function SearchPerformanceSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {topQueries.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/80 transition">
-                    <td className="py-2.5 font-medium text-slate-800 flex items-center gap-2">
-                      <span className="text-slate-400 font-mono text-[11px] w-4">
-                        #{idx + 1}
-                      </span>
-                      <span className="capitalize">{item.query}</span>
-                    </td>
-                    <td className="py-2.5 text-right font-semibold text-slate-700">
-                      {formatNumber(item.searches)}
-                    </td>
-                    <td className="py-2.5 text-right text-slate-600">
-                      {formatNumber(item.clicks)}
-                    </td>
-                    <td className="py-2.5 text-right">
-                      <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {formatPercent(item.ctr)}
-                      </span>
+                {topQueries.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-xs text-slate-400">
+                      No search query telemetry available yet.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  topQueries.map((item, idx) => (
+                    <tr key={idx} className="hover:bg-slate-50/80 transition">
+                      <td className="py-2.5 font-medium text-slate-800 flex items-center gap-2">
+                        <span className="text-slate-400 font-mono text-[11px] w-4">
+                          #{idx + 1}
+                        </span>
+                        <span className="capitalize">{item.query}</span>
+                      </td>
+                      <td className="py-2.5 text-right font-semibold text-slate-700">
+                        {formatNumber(item.searches)}
+                      </td>
+                      <td className="py-2.5 text-right text-slate-600">
+                        {formatNumber(item.clicks)}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {formatPercent(item.ctr)}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -128,26 +136,32 @@ export default function SearchPerformanceSection({
           </p>
 
           <div className="space-y-2.5">
-            {zeroResultQueries.map((item, idx) => (
-              <div
-                key={idx}
-                className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-between"
-              >
-                <div>
-                  <p className="text-xs font-bold text-slate-800 m-0 capitalize">
-                    {item.query}
-                  </p>
-                  <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                    Category: {item.category}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="text-xs font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-full">
-                    {item.searches} misses
-                  </span>
-                </div>
+            {zeroResultQueries.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/60 text-center text-xs text-slate-400">
+                No zero-result searches recorded.
               </div>
-            ))}
+            ) : (
+              zeroResultQueries.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-between"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 m-0 capitalize">
+                      {item.query}
+                    </p>
+                    <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                      Category: {item.category}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-full">
+                      {item.searches} misses
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
