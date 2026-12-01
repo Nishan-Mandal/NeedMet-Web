@@ -13,6 +13,7 @@ const ManageTransactions = lazy(() => import("../pages/ManageTransactions/Manage
 const ManageBanners = lazy(() => import("../pages/ManageBanners/ManageBanners.jsx"));
 const ManagePartners = lazy(() => import("../pages/ManagePartners/ManagePartners.jsx"));
 const ManageReviews = lazy(() => import("../pages/ManageReviews/ManageReviews.jsx"));
+const ManageTeam = lazy(() => import("../pages/ManageTeam/ManageTeam.jsx"));
 
 /**
  * Modular route manifests for NeedMet Admin Panel
@@ -94,5 +95,9 @@ export const adminRoutes = [
   {
     path: "admin/reviews",
     element: <ManageReviews />,
+  },
+  {
+    path: "admin/team",
+    element: <ManageTeam />,
   },
 ];

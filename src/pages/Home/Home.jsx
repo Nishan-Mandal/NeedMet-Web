@@ -4,6 +4,7 @@ import {
   TestimonialSection,
   WhyDiscoverNeedMet,
   ArticleHomeSection,
+  TeamSection,
 } from "./Sections";
 import {
   CategorySection,
@@ -57,6 +58,12 @@ function Home() {
       .filter((b) => b.isActive !== false)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   }, [homeData?.banners]);
+
+  const activeTeamMembers = useMemo(() => {
+    return (homeData?.team || [])
+      .filter((m) => m.isActive !== false)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  }, [homeData?.team]);
 
   const { data: rawRecommendedListings = [] } = useQuery({
     queryKey: ["recommendedListings", "short"],
@@ -213,7 +220,10 @@ function Home() {
       {/* 11. TESTIMONIALS */}
       <TestimonialSection />
 
-      {/* 12. LIST YOUR BUSINESS CTA */}
+      {/* 12. TEAM SECTION */}
+      <TeamSection members={activeTeamMembers} />
+
+      {/* 13. LIST YOUR BUSINESS CTA */}
       <BusinessCTA bgColor="var(--primary-surface)" />
     </div>
   );

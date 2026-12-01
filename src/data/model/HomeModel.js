@@ -100,6 +100,66 @@ class Category {
 }
 
 /* =========================
+   TeamMember Class
+========================= */
+class TeamMember {
+  constructor({
+    id = "",
+    name = "",
+    designation = "",
+    photo = "",
+    isActive = true,
+    order = 0,
+    createdAt = null,
+    updatedAt = null,
+  } = {}) {
+    this.id = id;
+    this.name = name;
+    this.designation = designation;
+    this.photo = photo;
+    this.isActive = isActive !== false;
+    this.order = typeof order === "number" ? order : 0;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+  }
+
+  static fromJson(json = {}) {
+    const finalPhoto = json.photo || json.photoUrl || json.imageUrl || "";
+    const isActive =
+      json.isActive !== undefined
+        ? json.isActive
+        : json.active !== undefined
+        ? json.active
+        : true;
+
+    return new TeamMember({
+      id: json.id || "",
+      name: json.name || "",
+      designation: json.designation || json.role || "",
+      photo: finalPhoto,
+      isActive,
+      order: typeof json.order === "number" ? json.order : 0,
+      createdAt: json.createdAt || null,
+      updatedAt: json.updatedAt || null,
+    });
+  }
+
+  toJson() {
+    const data = {
+      name: this.name || "",
+      designation: this.designation || "",
+      photo: this.photo || "",
+      isActive: this.isActive !== false,
+      order: typeof this.order === "number" ? this.order : 0,
+    };
+    if (this.id) data.id = this.id;
+    if (this.createdAt) data.createdAt = this.createdAt;
+    if (this.updatedAt) data.updatedAt = this.updatedAt;
+    return data;
+  }
+}
+
+/* =========================
    Home Class
 ========================= */
 class Home {
@@ -111,6 +171,7 @@ class Home {
     posters = [],
     categories = [],
     listings = [],
+    team = [],
     whatsappSupport = "",
   } = {}) {
     this.id = id;
@@ -120,6 +181,7 @@ class Home {
     this.posters = posters;
     this.categories = categories;
     this.listings = listings;
+    this.team = team;
     this.whatsappSupport = whatsappSupport;
   }
 
@@ -149,6 +211,10 @@ class Home {
 
       listings: (json.listings || []).map((e) => e || ""),
 
+      team: (json.team || []).map((e) =>
+        TeamMember.fromJson(e)
+      ),
+
       whatsappSupport: json.whatsappSupport || "",
     });
   }
@@ -165,9 +231,10 @@ class Home {
       posters: this.posters.map((e) => e.toJson()),
       categories: this.categories.map((e) => e.toJson()),
       listings: this.listings,
+      team: this.team.map((e) => e.toJson()),
       whatsappSupport: this.whatsappSupport,
     };
   }
 }
 
-export { Home, Banner, Category };
+export { Home, Banner, Category, TeamMember };
