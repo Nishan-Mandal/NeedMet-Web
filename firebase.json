@@ -34,7 +34,7 @@
       },
       {
         "source": "/api/**",
-        "function": "api"
+        "function": "analyticsApi"
       },
       {
         "source": "/listing/**",

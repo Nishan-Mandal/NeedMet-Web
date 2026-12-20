@@ -27,6 +27,7 @@ import {
   List,
   Layers,
   Route,
+  AlertCircle,
 } from "lucide-react";
 import KpiCard from "../../../Components/KpiCard";
 import TimeRangePills from "../components/TimeRangePills";
@@ -172,12 +173,14 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
     data: visits = [],
     isLoading: loading,
     isFetching: refreshing,
+    error: visitsError,
     refetch,
   } = useQuery({
     queryKey: ["adminListingLeads"],
-    queryFn: () => getRecentVisits({ limitCount: 250, filterType: "all" }),
+    queryFn: () => getRecentVisits({ limitCount: 250, filterType: "all", throwOnError: true }),
     staleTime: 2 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
+    retry: false,
   });
 
   const copyToClipboard = (text, id) => {
@@ -354,6 +357,16 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
 
   return (
     <div className="space-y-6">
+      {visitsError && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 text-xs">
+          <AlertCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-bold text-sm m-0">Failed to load Listing Leads from Firestore</p>
+            <p className="font-mono break-words m-0">{visitsError.message}</p>
+          </div>
+        </div>
+      )}
+
       {/* 1. Summary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiCard

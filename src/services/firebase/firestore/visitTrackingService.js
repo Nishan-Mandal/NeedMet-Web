@@ -15,7 +15,7 @@ import {
 } from "firebase/firestore";
 import { getVisitorId } from "../../../utils/visitorIdentity";
 
-const COLLECTION_NAME = "listing_views";
+const COLLECTION_NAME = "analytics";
 const SESSION_WINDOW_MS = 30 * 60 * 1000; // 30 minutes inactivity window
 const STORAGE_PREFIX = "nm_visit_";
 
@@ -42,43 +42,47 @@ export async function recordListingVisit({ listing, user = null, userData = null
 
   const listingName = String(listing.name || "Unknown Business").trim().slice(0, 200);
 
-  // 1. Check for an active session in sessionStorage
-  if (typeof window !== "undefined" && window.sessionStorage) {
-    try {
-      const cached = window.sessionStorage.getItem(STORAGE_PREFIX + listingId);
-      if (cached) {
-        const { viewId, expiresAt } = JSON.parse(cached);
-        if (Date.now() < expiresAt && viewId) {
-          // Active session exists; refresh lastActiveAt and extend window
-          const viewRef = doc(firestore, COLLECTION_NAME, viewId);
-          await updateDoc(viewRef, {
-            lastActiveAt: serverTimestamp(),
-          }).catch(() => {
-            // Document might have been purged; ignore silently
-          });
-
-          window.sessionStorage.setItem(
-            STORAGE_PREFIX + listingId,
-            JSON.stringify({
-              viewId,
-              expiresAt: Date.now() + SESSION_WINDOW_MS,
-            })
-          );
-          return viewId;
-        }
-      }
-    } catch {
-      // Storage parsing failure; continue to fresh log
-    }
-  }
-
-  // 2. Identify visitor
+  // 1. Identify visitor
   const activeUser = user || auth.currentUser;
   const userId = activeUser?.uid ? String(activeUser.uid).slice(0, 128) : null;
   const userName = (userData?.name || activeUser?.displayName || "Guest").slice(0, 100);
   const userPhone = userData?.phone || activeUser?.phoneNumber || null;
   const visitorId = getVisitorId();
   const isAuthenticated = Boolean(userId);
+
+  // 2. Check for an active session in sessionStorage
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    try {
+      const cached = window.sessionStorage.getItem(STORAGE_PREFIX + listingId);
+      if (cached) {
+        const { viewId, expiresAt, wasAuthenticated } = JSON.parse(cached);
+        const authMatches = Boolean(wasAuthenticated) === isAuthenticated;
+        if (Date.now() < expiresAt && viewId && authMatches) {
+          // Active session exists; refresh lastActiveAt and extend window
+          const viewRef = doc(firestore, COLLECTION_NAME, viewId);
+          try {
+            await updateDoc(viewRef, {
+              lastActiveAt: serverTimestamp(),
+            });
+            window.sessionStorage.setItem(
+              STORAGE_PREFIX + listingId,
+              JSON.stringify({
+                viewId,
+                wasAuthenticated: isAuthenticated,
+                expiresAt: Date.now() + SESSION_WINDOW_MS,
+              })
+            );
+            return viewId;
+          } catch (updateErr) {
+            console.warn("[VisitTracking] Stale session update failed, creating fresh visit:", updateErr?.code || updateErr);
+            window.sessionStorage.removeItem(STORAGE_PREFIX + listingId);
+          }
+        }
+      }
+    } catch {
+      // Storage parsing failure; continue to fresh log
+    }
+  }
 
   // 3. Construct Firestore document
   const viewPayload = {
@@ -103,6 +107,7 @@ export async function recordListingVisit({ listing, user = null, userData = null
         STORAGE_PREFIX + listingId,
         JSON.stringify({
           viewId: docRef.id,
+          wasAuthenticated: isAuthenticated,
           expiresAt: Date.now() + SESSION_WINDOW_MS,
         })
       );
@@ -180,7 +185,7 @@ function formatVisitDoc(docSnap) {
 /**
  * Queries recent visits with fallback in-memory sorting for missing composite indexes.
  */
-export async function getRecentVisits({ limitCount = 50, filterType = "all" } = {}) {
+export async function getRecentVisits({ limitCount = 50, filterType = "all", throwOnError = false } = {}) {
   const colRef = collection(firestore, COLLECTION_NAME);
 
   try {
@@ -223,7 +228,18 @@ export async function getRecentVisits({ limitCount = 50, filterType = "all" } = 
       items.sort((a, b) => b.visitedAt.getTime() - a.visitedAt.getTime());
       return items.slice(0, limitCount);
     } catch (innerErr) {
-      console.error("[VisitTracking] Query failed:", innerErr);
+      const context = {
+        projectId: firestore.app.options.projectId || "unknown",
+        uid: auth.currentUser?.uid || "signed-out",
+        collection: COLLECTION_NAME,
+      };
+      console.error("[VisitTracking] Query failed:", innerErr, context);
+      if (throwOnError) {
+        const message = innerErr?.message || String(innerErr);
+        throw new Error(
+          `${message} (project: ${context.projectId}, collection: ${context.collection}, uid: ${context.uid})`
+        );
+      }
       return [];
     }
   }

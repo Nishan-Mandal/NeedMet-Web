@@ -89,10 +89,30 @@ export default function AnalyticsDashboard({ mode }) {
           <AlertCircle size={18} className="shrink-0 text-blue-600" />
           <span>
             GA4 (<code className="font-mono">VITE_MEASUREMENT_ID</code>) and Algolia event tracking are active, but{" "}
-            <code className="font-mono">VITE_API_URL</code> is not configured to pull GA4/Algolia report counts into this dashboard yet.
+            <code className="font-mono">VITE_PROJECT_ID</code> is missing so the <code className="font-mono">analyticsApi</code> Cloud Function URL could not be resolved.
           </span>
         </div>
       )}
+
+      {!error && activeDashboard === "viewers" && (() => {
+        const ga4Errors = analytics?.diagnostics?.ga4?.errors || [];
+        const algoliaErrors = analytics?.diagnostics?.algolia?.errors || [];
+        const allErrors = [...ga4Errors, ...algoliaErrors];
+        if (allErrors.length === 0) return null;
+        return (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-2 text-xs">
+            <div className="flex items-center gap-2 font-bold text-sm">
+              <AlertCircle size={16} className="shrink-0 text-amber-600" />
+              <span>Analytics source diagnostics ({allErrors.length} issue{allErrors.length > 1 ? "s" : ""})</span>
+            </div>
+            <ul className="list-disc pl-5 space-y-1 font-mono text-[11px] m-0">
+              {allErrors.map((msg, idx) => (
+                <li key={idx} className="break-words">{msg}</li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
 
       {/* 2. Active Dashboard View */}
       {activeDashboard === "leads" ? (

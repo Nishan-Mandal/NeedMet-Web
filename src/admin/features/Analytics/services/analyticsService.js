@@ -1,4 +1,10 @@
-import { apiRequest, isApiConfigured } from "../../../services/apiClient";
+import { getAuthHeaders } from "../../../services/apiClient";
+
+const PROJECT_ID = import.meta.env.VITE_PROJECT_ID || "";
+const ANALYTICS_API_BASE =
+  import.meta.env.VITE_API_URL ||
+  (PROJECT_ID ? `https://us-central1-${PROJECT_ID}.cloudfunctions.net/analyticsApi` : "");
+const isAnalyticsEndpointAvailable = Boolean(ANALYTICS_API_BASE);
 
 /**
  * Returns an empty analytics structure with zeroed metrics (no demo/mock data).
@@ -8,7 +14,7 @@ function getEmptyAnalytics(timeRange = "30d") {
     timeRange,
     lastUpdated: new Date().toISOString(),
     isLiveFeed: false,
-    isApiConfigured,
+    isApiConfigured: isAnalyticsEndpointAvailable,
     overview: {
       totalViews: 0,
       viewsGrowth: null,
@@ -101,8 +107,8 @@ function enrichEngagementData(engagement = {}) {
  * Fetches Viewer Analytics (count-based GA4 & Algolia telemetry) from the backend API.
  * Does NOT query Firestore `listing_views` (which is dedicated to Listing Leads).
  */
-export async function fetchAnalyticsData(timeRange = "30d") {
-  if (!isApiConfigured) {
+export async function fetchAnalyticsData(timeRange = "30d", { forceRefresh = false } = {}) {
+  if (!isAnalyticsEndpointAvailable) {
     const empty = getEmptyAnalytics(timeRange);
     return {
       ...empty,
@@ -110,18 +116,45 @@ export async function fetchAnalyticsData(timeRange = "30d") {
     };
   }
 
-  const data = await apiRequest(`/admin/analytics?timeRange=${timeRange}`, {
-    timeoutMs: 8000,
-  });
+  const headers = await getAuthHeaders();
+  const base = ANALYTICS_API_BASE.replace(/\/+$/, "");
+  const query = new URLSearchParams({ timeRange });
+  if (forceRefresh) {
+    query.set("forceRefresh", "true");
+  }
+  const url = `${base}/admin/analytics?${query.toString()}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      headers,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || data.error || `Request failed with status ${response.status}`);
+  }
 
   if (!data || !data.overview) {
-    throw new Error("Invalid analytics payload received from /admin/analytics.");
+    throw new Error("Invalid analytics payload received from analyticsApi.");
   }
+
+  const hasDiagnostics = Boolean(data.diagnostics);
+  const ga4Ok = hasDiagnostics ? Boolean(data.diagnostics.ga4?.ok) : true;
+  const algoliaOk = hasDiagnostics ? Boolean(data.diagnostics.algolia?.ok) : true;
 
   return {
     ...data,
     engagement: enrichEngagementData(data.engagement),
-    isLiveFeed: true,
+    isLiveFeed: ga4Ok || algoliaOk,
     isApiConfigured: true,
   };
 }

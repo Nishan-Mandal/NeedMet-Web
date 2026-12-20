@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useCallback } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAnalyticsData } from "../services/analyticsService";
 
 export function useAnalyticsOverview({ enabled = true } = {}) {
   const [timeRange, setTimeRange] = useState("30d"); // "7d" | "30d" | "90d"
+  const queryClient = useQueryClient();
 
   const {
     data,
@@ -20,6 +21,12 @@ export function useAnalyticsOverview({ enabled = true } = {}) {
     retry: false,
   });
 
+  const refresh = useCallback(async () => {
+    const freshData = await fetchAnalyticsData(timeRange, { forceRefresh: true });
+    queryClient.setQueryData(["adminAnalytics", timeRange], freshData);
+    return freshData;
+  }, [queryClient, timeRange]);
+
   return {
     timeRange,
     setTimeRange,
@@ -27,7 +34,7 @@ export function useAnalyticsOverview({ enabled = true } = {}) {
     loading,
     refreshing,
     error: error?.message || null,
-    refresh: refetch,
+    refresh: enabled ? refresh : refetch,
   };
 }
 
