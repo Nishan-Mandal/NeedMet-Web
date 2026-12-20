@@ -11,6 +11,7 @@ import {
   Layers,
   Handshake,
   MessageSquareQuote,
+  Users,
 } from "lucide-react";
 
 /**
@@ -99,6 +100,13 @@ export const navTree = [
     label: "Partner Management",
     icon: Handshake,
     description: "Homepage brand partner marquee",
+  },
+  {
+    type: "link",
+    to: "/admin/team",
+    label: "Team Members",
+    icon: Users,
+    description: "Homepage team showcase",
   },
   {
     type: "link",

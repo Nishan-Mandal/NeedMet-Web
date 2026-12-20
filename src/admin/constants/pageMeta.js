@@ -10,6 +10,7 @@ import {
   Layers,
   Handshake,
   MessageSquareQuote,
+  Users,
 } from "lucide-react";
 
 /**
@@ -80,6 +81,11 @@ export const PAGE_META = {
     title: "Partner Management",
     description: "Manage homepage brand partners and preview the interactive marquee.",
     icon: Handshake,
+  },
+  "/admin/team": {
+    title: "Team Management",
+    description: "Manage team member photos, names, and designations shown on the homepage.",
+    icon: Users,
   },
   "/admin/reviews": {
     title: "Reviews & Feedback",
