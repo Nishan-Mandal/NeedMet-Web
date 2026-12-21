@@ -12,6 +12,7 @@ export default function TeamMemberCard({
   member,
   index,
   totalItems,
+  disableReorder = false,
   onMove,
   onToggleStatus,
   onEdit,
@@ -26,9 +27,10 @@ export default function TeamMemberCard({
         <div className="flex flex-col items-center gap-0.5 shrink-0">
           <button
             type="button"
-            onClick={() => onMove(index, "up")}
-            disabled={index === 0}
+            onClick={() => onMove(member.id, "up")}
+            disabled={disableReorder || index === 0}
             title="Move up"
+            aria-label={`Move ${member.name} up`}
             className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
           >
             <ArrowUp size={14} />
@@ -38,9 +40,10 @@ export default function TeamMemberCard({
           </span>
           <button
             type="button"
-            onClick={() => onMove(index, "down")}
-            disabled={index === totalItems - 1}
+            onClick={() => onMove(member.id, "down")}
+            disabled={disableReorder || index === totalItems - 1}
             title="Move down"
+            aria-label={`Move ${member.name} down`}
             className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
           >
             <ArrowDown size={14} />
@@ -52,7 +55,7 @@ export default function TeamMemberCard({
             <img
               src={member.photo}
               alt={member.name || "Team member"}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-top"
             />
           ) : (
             <span className="text-lg font-bold text-[#0f5c3e]">
@@ -112,6 +115,7 @@ export default function TeamMemberCard({
           onClick={() => onDelete(member)}
           className="p-2 rounded-xl text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition cursor-pointer"
           title="Delete team member"
+          aria-label={`Delete ${member.name}`}
         >
           <Trash2 size={14} />
         </button>

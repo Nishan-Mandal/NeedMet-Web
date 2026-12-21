@@ -6,12 +6,11 @@ import {
   MapPin,
   ShieldCheck,
   ShieldAlert,
-  XCircle,
-  CheckCircle2,
   ExternalLink,
   Trash2,
   BarChart2,
   QrCode,
+  Pencil,
 } from "lucide-react";
 
 export default function ListingItemRow({
@@ -87,15 +86,20 @@ export default function ListingItemRow({
       </td>
       <td className="px-5 py-4">
         <div className="flex flex-col gap-1">
-          {isVerified ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#e8f5ee] text-[#0f5c3e] border border-[#d1fae5] w-max">
-              <ShieldCheck size={11} /> Verified
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500 border border-slate-200 w-max">
-              <ShieldAlert size={11} /> Unverified
-            </span>
-          )}
+          <button
+            type="button"
+            onClick={() => onToggleVerify(item.id, isVerified)}
+            disabled={isActionLoading}
+            title={isVerified ? "Click to unverify listing" : "Click to verify listing"}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border w-max transition cursor-pointer disabled:opacity-50 ${
+              isVerified
+                ? "bg-[#e8f5ee] hover:bg-[#d1fae5] text-[#0f5c3e] border-[#d1fae5]"
+                : "bg-slate-100 hover:bg-slate-200 text-slate-600 border-slate-200"
+            }`}
+          >
+            {isVerified ? <ShieldCheck size={12} /> : <ShieldAlert size={12} />}
+            <span>{isVerified ? "Verified" : "Unverified"}</span>
+          </button>
           {item.isClaimed && (
             <span className="text-[10px] text-blue-600 font-medium">Claimed</span>
           )}
@@ -103,21 +107,15 @@ export default function ListingItemRow({
       </td>
       <td className="px-5 py-4 text-right">
         <div className="flex items-center justify-end gap-2">
-          {/* Toggle Verification */}
-          <button
-            type="button"
-            onClick={() => onToggleVerify(item.id, isVerified)}
-            disabled={isActionLoading}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1 cursor-pointer ${
-              isVerified
-                ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
-                : "bg-[#e8f5ee] hover:bg-[#d1fae5] text-[#0f5c3e] border-[#d1fae5]"
-            }`}
-            title={isVerified ? "Remove verification" : "Approve and verify"}
+          {/* Edit Listing */}
+          <Link
+            to={`/admin/listings/${item.id}/edit`}
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-[#e8f5ee] hover:text-[#0f5c3e] text-slate-700 border border-slate-200 hover:border-[#d1fae5] text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+            title="Edit Listing"
           >
-            {isVerified ? <XCircle size={13} /> : <CheckCircle2 size={13} />}
-            <span>{isVerified ? "Unverify" : "Verify"}</span>
-          </button>
+            <Pencil size={13} />
+            <span>Edit</span>
+          </Link>
 
           {/* Download / View QR Poster */}
           <button

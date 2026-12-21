@@ -6,6 +6,7 @@ export default function TeamMemberListSection({
   loading = false,
   items = [],
   searchQuery = "",
+  disableReorder = false,
   onOpenCreate,
   onMove,
   onToggleStatus,
@@ -14,7 +15,7 @@ export default function TeamMemberListSection({
 }) {
   if (loading) {
     return (
-      <div className="py-20 text-center">
+      <div className="py-20 text-center bg-white border border-slate-200 rounded-2xl">
         <RefreshCw className="animate-spin text-[#0f5c3e] mx-auto mb-3" size={28} />
         <p className="text-sm font-medium text-slate-600">Loading Team Members...</p>
       </div>
@@ -47,12 +48,18 @@ export default function TeamMemberListSection({
 
   return (
     <div className="space-y-3">
+      {disableReorder && (
+        <div className="px-4 py-2 rounded-xl bg-amber-50/80 border border-amber-200/70 text-[11px] font-medium text-amber-800">
+          Reordering is disabled while filters or search are active. Clear filters to change display order.
+        </div>
+      )}
       {items.map((member, index) => (
         <TeamMemberCard
           key={member.id || index}
           member={member}
           index={index}
           totalItems={items.length}
+          disableReorder={disableReorder}
           onMove={onMove}
           onToggleStatus={onToggleStatus}
           onEdit={onEdit}

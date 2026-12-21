@@ -11,7 +11,6 @@ import {
   AlertCircle,
   FileImage,
 } from "lucide-react";
-import { uploadPartnerLogo } from "../../../../services/firebase/storage/partnerLogoService";
 
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/svg+xml", "image/webp"];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
@@ -22,15 +21,27 @@ export default function PartnerFormModal({
   onSubmit,
   formData,
   setFormData,
+  pendingLogoFile = null,
+  setPendingLogoFile,
   editingPartner,
   actionLoading,
 }) {
   const [isDragging, setIsDragging] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [selectedFileMeta, setSelectedFileMeta] = useState(null); // { name, size }
+  const [previewUrl, setPreviewUrl] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    if (!pendingLogoFile) {
+      setPreviewUrl("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(pendingLogoFile);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [pendingLogoFile]);
 
   useEffect(() => {
     if (isOpen) {
@@ -42,6 +53,8 @@ export default function PartnerFormModal({
 
   if (!isOpen) return null;
 
+  const displayLogo = previewUrl || formData.logo || "";
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
@@ -50,7 +63,7 @@ export default function PartnerFormModal({
     }));
   };
 
-  const validateAndUploadFile = async (file) => {
+  const handleSelectFile = (file) => {
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type.toLowerCase())) {
@@ -63,32 +76,19 @@ export default function PartnerFormModal({
       return;
     }
 
-    try {
-      setUploading(true);
-      setUploadError("");
-      setSelectedFileMeta({
-        name: file.name,
-        size: (file.size / 1024).toFixed(1) + " KB",
-      });
-
-      const downloadUrl = await uploadPartnerLogo(file, {
-        partnerName: formData.name || "partner",
-      });
-
-      setFormData((prev) => ({ ...prev, logo: downloadUrl }));
-    } catch (err) {
-      console.error("Logo upload failed:", err);
-      setUploadError(err.message || "Failed to upload logo image.");
-      setSelectedFileMeta(null);
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
+    setUploadError("");
+    setShowUrlInput(false);
+    setSelectedFileMeta({
+      name: file.name,
+      size: (file.size / 1024).toFixed(1) + " KB",
+    });
+    if (setPendingLogoFile) setPendingLogoFile(file);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleFileInputChange = (e) => {
     const file = e.target.files?.[0];
-    validateAndUploadFile(file);
+    handleSelectFile(file);
   };
 
   const handleDragOver = (e) => {
@@ -108,11 +108,12 @@ export default function PartnerFormModal({
     e.stopPropagation();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    validateAndUploadFile(file);
+    handleSelectFile(file);
   };
 
   const handleRemoveImage = () => {
     setFormData((prev) => ({ ...prev, logo: "" }));
+    if (setPendingLogoFile) setPendingLogoFile(null);
     setSelectedFileMeta(null);
     setUploadError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -184,13 +185,13 @@ export default function PartnerFormModal({
               id="partner-logo-upload"
             />
 
-            {/* Case 1: Logo is present (Uploaded or URL exists) */}
-            {formData.logo ? (
+            {/* Case 1: Logo is present (Pending file or saved URL exists) */}
+            {displayLogo ? (
               <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 flex flex-col sm:flex-row items-center sm:items-stretch gap-4 transition-all">
                 {/* Large, Clear Image Preview Card */}
                 <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl bg-white border border-slate-200/90 p-2.5 flex items-center justify-center shrink-0 shadow-xs relative group overflow-hidden">
                   <img
-                    src={formData.logo}
+                    src={displayLogo}
                     alt={formData.name || "Partner Logo"}
                     className="w-full h-full object-contain"
                     onError={(e) => {
@@ -220,49 +221,49 @@ export default function PartnerFormModal({
                 {/* Details & Actions alongside Preview */}
                 <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 text-center sm:text-left">
                   <div>
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#e8f5ee] text-[#0f5c3e] border border-[#d1fae5] mb-1.5">
+                    <div
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border mb-1.5 ${
+                        pendingLogoFile
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-[#e8f5ee] text-[#0f5c3e] border-[#d1fae5]"
+                      }`}
+                    >
                       <CheckCircle2 size={11} />
-                      <span>Logo Ready</span>
+                      <span>{pendingLogoFile ? "Will upload on Save" : "Logo Ready"}</span>
                     </div>
 
                     <h4 className="text-xs font-bold text-slate-800 truncate">
-                      {selectedFileMeta?.name || formData.name ? `${formData.name || "Partner"} Logo` : "Logo Asset"}
+                      {selectedFileMeta?.name || (formData.name ? `${formData.name} Logo` : "Logo Asset")}
                     </h4>
                     {selectedFileMeta?.size && (
                       <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                         File Size: {selectedFileMeta.size}
                       </p>
                     )}
-                    <p className="text-[11px] text-slate-400 truncate max-w-md mt-0.5 font-mono">
-                      {formData.logo}
-                    </p>
+                    {!pendingLogoFile && formData.logo && (
+                      <p className="text-[11px] text-slate-400 truncate max-w-md mt-0.5 font-mono">
+                        {formData.logo}
+                      </p>
+                    )}
                   </div>
 
                   {/* Actions: Replace & Remove */}
                   <div className="flex items-center justify-center sm:justify-start gap-2 pt-2">
                     <button
                       type="button"
-                      disabled={uploading}
+                      disabled={actionLoading}
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition cursor-pointer disabled:opacity-50"
                     >
-                      {uploading ? (
-                        <>
-                          <Loader2 size={12} className="animate-spin text-[#0f5c3e]" />
-                          <span>Uploading...</span>
-                        </>
-                      ) : (
-                        <>
-                          <RefreshCw size={12} />
-                          <span>Replace Image</span>
-                        </>
-                      )}
+                      <RefreshCw size={12} />
+                      <span>Replace Image</span>
                     </button>
 
                     <button
                       type="button"
+                      disabled={actionLoading}
                       onClick={handleRemoveImage}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100/70 text-red-600 text-xs font-semibold transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100/70 text-red-600 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 size={12} />
                       <span>Remove</span>
@@ -292,7 +293,7 @@ export default function PartnerFormModal({
                   </button>
                 </div>
                 <p className="text-[10px] text-slate-500">
-                  Tip: Provide a clean SVG or transparent PNG link for crisp rendering in the marquee.
+                  Tip: Provide a clean SVG or transparent PNG link for crisp rendering in the carousel.
                 </p>
               </div>
             ) : (
@@ -308,25 +309,15 @@ export default function PartnerFormModal({
                     : "border-slate-200 hover:border-[#0f5c3e] bg-slate-50/60 hover:bg-[#e8f5ee]/10"
                 }`}
               >
-                {uploading ? (
-                  <div className="flex flex-col items-center py-2">
-                    <Loader2 size={26} className="animate-spin text-[#0f5c3e] mb-2" />
-                    <p className="text-xs font-bold text-slate-800">Uploading and optimizing logo...</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Converting to lightweight WebP format</p>
-                  </div>
-                ) : (
-                  <>
-                    <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-[#0f5c3e] mb-2.5">
-                      <UploadCloud size={22} />
-                    </div>
-                    <p className="text-xs font-bold text-slate-800">
-                      Drag & drop partner logo here, or <span className="text-[#0f5c3e] underline">browse</span>
-                    </p>
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Supports PNG, SVG, JPG, WebP (Max 5MB)
-                    </p>
-                  </>
-                )}
+                <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-[#0f5c3e] mb-2.5">
+                  <UploadCloud size={22} />
+                </div>
+                <p className="text-xs font-bold text-slate-800">
+                  Drag & drop partner logo here, or <span className="text-[#0f5c3e] underline">browse</span>
+                </p>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Supports PNG, SVG, JPG, WebP (Max 5MB) · Uploaded when you save
+                </p>
               </div>
             )}
 
@@ -339,23 +330,88 @@ export default function PartnerFormModal({
           </div>
 
           {/* ══════════════════════════════════════════════════════════
-              BELOW — Partner Name
+              BELOW — Partner Details
              ══════════════════════════════════════════════════════════ */}
           <div className="space-y-3.5 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Partner Name *
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  required
+                  value={formData.name || ""}
+                  onChange={handleChange}
+                  placeholder="e.g. Google, Microsoft, Zoho"
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#0f5c3e] focus:ring-2 focus:ring-[#0f5c3e]/20"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Category <span className="text-slate-400 font-normal">(optional)</span>
+                </label>
+                <select
+                  name="category"
+                  value={formData.category || ""}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-[#0f5c3e] focus:ring-2 focus:ring-[#0f5c3e]/20"
+                >
+                  <option value="">General Partner</option>
+                  <option value="strategic">Strategic Partner</option>
+                  <option value="technology">Technology Partner</option>
+                  <option value="service">Service Partner</option>
+                </select>
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Partner Name *
+                Website URL <span className="text-slate-400 font-normal">(optional)</span>
               </label>
               <input
                 type="text"
-                name="name"
-                required
-                value={formData.name || ""}
+                name="website"
+                value={formData.website || ""}
                 onChange={handleChange}
-                placeholder="e.g. Google, Microsoft, Zoho"
+                placeholder="https://example.com"
                 className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#0f5c3e] focus:ring-2 focus:ring-[#0f5c3e]/20"
               />
             </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Short Description <span className="text-slate-400 font-normal">(optional)</span>
+              </label>
+              <textarea
+                name="description"
+                rows={2}
+                value={formData.description || ""}
+                onChange={handleChange}
+                placeholder="Brief note about the partnership..."
+                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-[#0f5c3e] focus:ring-2 focus:ring-[#0f5c3e]/20 resize-none"
+              />
+            </div>
+
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
+              <div>
+                <span className="block text-xs font-bold text-slate-800">
+                  Visible on Homepage
+                </span>
+                <span className="block text-[11px] text-slate-500">
+                  Show this partner inside the homepage carousel.
+                </span>
+              </div>
+              <input
+                type="checkbox"
+                name="isActive"
+                checked={formData.isActive !== false}
+                onChange={handleChange}
+                className="w-4 h-4 accent-[#0f5c3e] cursor-pointer"
+              />
+            </label>
           </div>
 
           {/* ── Modal Footer Actions ── */}
@@ -369,13 +425,13 @@ export default function PartnerFormModal({
             </button>
             <button
               type="submit"
-              disabled={actionLoading || uploading || !formData.logo}
+              disabled={actionLoading || (!pendingLogoFile && !formData.logo)}
               className="px-5 py-2 rounded-xl text-xs font-bold bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white shadow-xs transition disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
             >
               {actionLoading ? (
                 <>
                   <Loader2 size={13} className="animate-spin" />
-                  <span>Saving...</span>
+                  <span>{pendingLogoFile ? "Uploading & Saving..." : "Saving..."}</span>
                 </>
               ) : editingPartner ? (
                 "Update Partner"

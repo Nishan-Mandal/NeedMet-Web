@@ -5,10 +5,11 @@ const Dashboard = lazy(() => import("../features/Dashboard/pages/Dashboard.jsx")
 const AnalyticsDashboard = lazy(() => import("../features/Analytics/pages/AnalyticsDashboard.jsx"));
 const ManageListings = lazy(() => import("../features/ManageListing/pages/ManageListings.jsx"));
 const CreateListing = lazy(() => import("../features/ManageListing/pages/CreateListing.jsx"));
+const EditListing = lazy(() => import("../features/ManageListing/pages/EditListing.jsx"));
 const ManageBanners = lazy(() => import("../features/ManagePomoBanners/pages/ManageBanners.jsx"));
 const ManagePartners = lazy(() => import("../features/ManagePartners/pages/ManagePartners.jsx"));
 const ManageReviews = lazy(() => import("../features/ManageReviews/pages/ManageReviews.jsx"));
-const ManageTeam = lazy(() => import("../pages/ManageTeam/ManageTeam.jsx"));
+const ManageTeam = lazy(() => import("../features/ManageTeam/pages/ManageTeam.jsx"));
 
 /**
  * Modular route manifests for NeedMet Admin Panel
@@ -48,16 +49,16 @@ export const adminRoutes = [
     element: <CreateListing />,
   },
   {
-    path: "admin/banners",
-    element: <ManageBanners />,
+    path: "admin/listings/:id/edit",
+    element: <EditListing />,
   },
   {
     path: "admin/home-banners",
     element: <ManageBanners />,
   },
   {
-    path: "admin/posters",
-    element: <ManageBanners />,
+    path: "admin/banners",
+    element: <Navigate to="/admin/home-banners" replace />,
   },
   {
     path: "admin/partners",

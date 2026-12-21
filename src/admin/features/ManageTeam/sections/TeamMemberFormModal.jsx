@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   X,
   Users,
@@ -19,18 +19,32 @@ export default function TeamMemberFormModal({
   onSubmit,
   formData,
   setFormData,
+  pendingPhotoFile = null,
   editingMember,
   saving = false,
   uploading = false,
-  onPhotoUpload,
+  onPhotoSelect,
 }) {
   const fileInputRef = useRef(null);
   const [uploadError, setUploadError] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+
+  useEffect(() => {
+    if (!pendingPhotoFile) {
+      setPreviewUrl("");
+      return;
+    }
+    const objectUrl = URL.createObjectURL(pendingPhotoFile);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [pendingPhotoFile]);
 
   if (!isOpen) return null;
 
-  const validateAndTriggerUpload = async (file) => {
+  const displayPhoto = previewUrl || formData.photo || "";
+
+  const validateAndSelectFile = (file) => {
     if (!file) return;
     if (!ALLOWED_TYPES.includes(file.type.toLowerCase())) {
       setUploadError("Invalid format. Please upload PNG, JPG, or WebP.");
@@ -42,7 +56,7 @@ export default function TeamMemberFormModal({
     }
 
     setUploadError("");
-    await onPhotoUpload(file);
+    if (onPhotoSelect) onPhotoSelect(file);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -51,12 +65,18 @@ export default function TeamMemberFormModal({
     e.stopPropagation();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    validateAndTriggerUpload(file);
+    validateAndSelectFile(file);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
           <div className="flex items-center gap-2.5">
@@ -77,6 +97,7 @@ export default function TeamMemberFormModal({
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer"
+            aria-label="Close modal"
           >
             <X size={18} />
           </button>
@@ -87,7 +108,7 @@ export default function TeamMemberFormModal({
           {/* Photo Upload */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Member Photo <span className="text-rose-500">*</span>
+              Member Photo
             </label>
 
             <div
@@ -109,11 +130,11 @@ export default function TeamMemberFormModal({
               <div className="w-20 h-20 rounded-2xl overflow-hidden bg-white border border-slate-200 shrink-0 flex items-center justify-center">
                 {uploading ? (
                   <Loader2 size={24} className="animate-spin text-[#0f5c3e]" />
-                ) : formData.photo ? (
+                ) : displayPhoto ? (
                   <img
-                    src={formData.photo}
+                    src={displayPhoto}
                     alt="Preview"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top"
                   />
                 ) : (
                   <UploadCloud size={24} className="text-slate-400" />
@@ -125,22 +146,29 @@ export default function TeamMemberFormModal({
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
-                  onChange={(e) => validateAndTriggerUpload(e.target.files?.[0])}
+                  onChange={(e) => validateAndSelectFile(e.target.files?.[0])}
                   className="hidden"
                 />
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
-                    disabled={uploading}
+                    disabled={saving || uploading}
                     onClick={() => fileInputRef.current?.click()}
                     className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-[#0f5c3e] hover:text-[#0f5c3e] text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50"
                   >
-                    {uploading ? "Compressing & Uploading..." : formData.photo ? "Change Photo" : "Upload Photo"}
+                    {uploading
+                      ? "Uploading..."
+                      : displayPhoto
+                      ? "Change Photo"
+                      : "Choose Photo"}
                   </button>
-                  {formData.photo && !uploading && (
+                  {displayPhoto && !saving && !uploading && (
                     <button
                       type="button"
-                      onClick={() => setFormData((prev) => ({ ...prev, photo: "" }))}
+                      onClick={() => {
+                        setFormData((prev) => ({ ...prev, photo: "" }));
+                        if (onPhotoSelect) onPhotoSelect(null);
+                      }}
                       className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                       title="Remove photo"
                     >
@@ -149,7 +177,9 @@ export default function TeamMemberFormModal({
                   )}
                 </div>
                 <p className="text-[11px] text-slate-400 m-0">
-                  PNG, JPG or WebP · Auto-compressed to WebP (~150KB max)
+                  {pendingPhotoFile
+                    ? "Selected — compressed & uploaded when you save"
+                    : "Square (1:1) PNG, JPG or WebP · Uploaded on save"}
                 </p>
               </div>
             </div>
@@ -207,6 +237,7 @@ export default function TeamMemberFormModal({
                 setFormData((prev) => ({ ...prev, isActive: !prev.isActive }))
               }
               className="text-[#0f5c3e] cursor-pointer"
+              aria-label="Toggle visibility"
             >
               {formData.isActive ? (
                 <ToggleRight size={28} />
@@ -235,7 +266,15 @@ export default function TeamMemberFormModal({
               ) : (
                 <Check size={14} />
               )}
-              <span>{saving ? "Saving..." : editingMember ? "Save Changes" : "Add Member"}</span>
+              <span>
+                {saving
+                  ? pendingPhotoFile
+                    ? "Uploading & Saving..."
+                    : "Saving..."
+                  : editingMember
+                  ? "Save Changes"
+                  : "Add Member"}
+              </span>
             </button>
           </div>
         </form>

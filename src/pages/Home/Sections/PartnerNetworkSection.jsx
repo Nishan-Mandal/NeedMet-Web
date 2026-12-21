@@ -1,97 +1,162 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getPartners } from "../../../services/partnerService";
 
+const CATEGORY_LABELS = {
+  all: "All",
+  strategic: "Strategic",
+  technology: "Technology",
+  service: "Service",
+};
+
 /**
- * BrandPartnerSection (Our Partners)
- * Infinite scrolling marquee showcasing authorized brand partners and dealers.
- * Dynamically configurable from Admin Panel with real-time Firestore sync.
+ * PartnerNetworkSection
+ * Clean, minimal, hardware-accelerated infinite logo marquee.
+ * Pauses smoothly on hover/focus and respects prefers-reduced-motion.
  */
-export default function PartnerNetworkSection() {
-  const { data: partners = [], refetch } = useQuery({
+export default function PartnerNetworkSection({ previewPartners = null }) {
+  const isPreview = Array.isArray(previewPartners);
+  const [selectedCategory, setSelectedCategory] = useState("all");
+
+  const { data: fetchedPartners = [], refetch } = useQuery({
     queryKey: ["partners", "active"],
     queryFn: () => getPartners("active"),
+    enabled: !isPreview,
     staleTime: 60 * 1000,
     gcTime: 60 * 60 * 1000,
   });
 
-  // Listen for admin changes broadcast from partnerService
   useEffect(() => {
-    const handlePartnersChanged = () => {
-      refetch();
-    };
-
+    if (isPreview) return;
+    const handlePartnersChanged = () => refetch();
     window.addEventListener("needmet:partners_changed", handlePartnersChanged);
     return () => {
       window.removeEventListener("needmet:partners_changed", handlePartnersChanged);
     };
-  }, [refetch]);
+  }, [isPreview, refetch]);
 
-  // Filter active partners with a valid logo
-  const activeBrands = (Array.isArray(partners) ? partners : [])
-    .filter((b) => b && b.isActive !== false && (b.logo || b.img));
+  const activeBrands = useMemo(() => {
+    const source = isPreview ? previewPartners : fetchedPartners;
+    return (Array.isArray(source) ? source : [])
+      .filter((b) => b && b.isActive !== false && (b.logo || b.img))
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  }, [isPreview, previewPartners, fetchedPartners]);
+
+  const availableCategories = useMemo(() => {
+    const set = new Set(
+      activeBrands.map((b) => (b.category || "").toLowerCase().trim()).filter(Boolean)
+    );
+    return set.size >= 2 ? ["all", ...Array.from(set)] : [];
+  }, [activeBrands]);
+
+  const filteredBrands = useMemo(() => {
+    if (selectedCategory === "all" || availableCategories.length === 0) {
+      return activeBrands;
+    }
+    return activeBrands.filter(
+      (b) => (b.category || "").toLowerCase().trim() === selectedCategory
+    );
+  }, [activeBrands, selectedCategory, availableCategories]);
+
+  useEffect(() => {
+    if (selectedCategory !== "all" && !availableCategories.includes(selectedCategory)) {
+      setSelectedCategory("all");
+    }
+  }, [availableCategories, selectedCategory]);
 
   if (activeBrands.length === 0) {
     return null;
   }
 
-  // Ensure enough items so that marquee fills wide screens seamlessly before repeating
-  let repeatedList = [...activeBrands];
-  while (repeatedList.length < 12) {
-    repeatedList = [...repeatedList, ...activeBrands];
+  // Ensure smooth seamless infinite track across ultrawide displays
+  const shouldLoop = filteredBrands.length > 0;
+  let repeated = [...filteredBrands];
+  if (shouldLoop) {
+    while (repeated.length < 10) {
+      repeated = [...repeated, ...filteredBrands];
+    }
   }
-  const marqueeList = [...repeatedList, ...repeatedList];
+  const marqueeItems = shouldLoop ? [...repeated, ...repeated] : repeated;
 
   return (
-    <section id="partners" className="w-full py-8 sm:py-12 bg-white overflow-hidden font-primary">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Title */}
-        <div className="text-center mb-6 sm:mb-9">
-          <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight font-heading">
-            Brand Partner and Dealer
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium max-w-xl mx-auto">
-            Collaborating with trusted brands and verified partners across our community
+    <section
+      id={isPreview ? undefined : "partners"}
+      className="w-full py-10 sm:py-14 bg-white overflow-hidden font-primary"
+    >
+      <div className="max-w-[1400px] mx-auto px-[18px] sm:px-8 lg:px-[70px]">
+        {/* Clean Minimal Header */}
+        <header className="text-center mb-6 sm:mb-8">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0f5c3e] mb-1.5 m-0">
+            Trusted Network
           </p>
-          <div className="w-12 h-1 bg-[#0f5c3e]/70 rounded-full mx-auto mt-2" />
-        </div>
+          <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight font-heading m-0">
+            Brand Partners &amp; <span className="text-[#0f5c3e]">Dealers</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1.5 max-w-lg mx-auto mb-0">
+            Trusted brands powering local discovery across our community.
+          </p>
 
-        {/* Marquee Wrapper with soft edge fades */}
-        <div className="relative w-full overflow-hidden group">
-          {/* Subtle Left and Right Vignette Fade */}
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-12 sm:w-24 bg-gradient-to-r from-white via-white/80 to-transparent z-10" />
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-12 sm:w-24 bg-gradient-to-l from-white via-white/80 to-transparent z-10" />
+          {availableCategories.length > 0 && (
+            <div className="mt-4 inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200/70">
+              {availableCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer ${
+                    selectedCategory === cat
+                      ? "bg-white text-[#0f5c3e] shadow-2xs"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  {CATEGORY_LABELS[cat] || cat}
+                </button>
+              ))}
+            </div>
+          )}
+        </header>
 
-          {/* Marquee Track */}
-          <div className="flex w-max animate-brand-marquee group-hover:[animation-play-state:paused] py-2 gap-3 sm:gap-4 select-none">
-            {marqueeList.map((brand, index) => {
-              const content = (
+        {/* Smooth Infinite Marquee */}
+        <div className="relative w-full overflow-hidden py-2">
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-20 bg-gradient-to-r from-white via-white/85 to-transparent z-10" />
+          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-20 bg-gradient-to-l from-white via-white/85 to-transparent z-10" />
+
+          <div
+            className="animate-brand-marquee gap-3 sm:gap-4 select-none"
+            style={{
+              animationDuration: `${Math.max(24, repeated.length * 3.2)}s`,
+            }}
+          >
+            {marqueeItems.map((brand, index) => {
+              const tile = (
                 <div
-                  className="w-[130px] sm:w-[160px] md:w-[175px] h-[72px] sm:h-[84px] md:h-[90px] rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-2xs hover:shadow-md transition-all duration-300 flex items-center justify-center p-3 sm:p-4 shrink-0 hover:scale-105 hover:border-[#0f5c3e]/40"
-                  title={brand.name}
+                  className="w-[136px] sm:w-[160px] lg:w-[178px] h-[68px] sm:h-[78px] lg:h-[84px] rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-[#0f5c3e]/40 shadow-2xs hover:shadow-md flex items-center justify-center p-3.5 sm:p-4 shrink-0 transition-all duration-300 hover:-translate-y-0.5"
+                  title={brand.description ? `${brand.name} — ${brand.description}` : brand.name}
                 >
                   <img
                     src={brand.logo || brand.img}
-                    alt={brand.name || "Brand Logo"}
-                    className="max-h-full max-w-full object-contain filter contrast-105"
+                    alt={brand.name || "Brand Partner"}
                     loading="lazy"
+                    draggable={false}
+                    className="max-h-full max-w-full object-contain opacity-90 hover:opacity-100 transition-opacity"
                   />
                 </div>
               );
 
               return brand.website ? (
                 <a
-                  key={`${brand.id || index}-${index}`}
+                  key={`${brand.id || "p"}-${index}`}
                   href={brand.website}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="cursor-pointer"
+                  aria-label={`Visit ${brand.name}`}
+                  className="shrink-0 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5c3e]"
                 >
-                  {content}
+                  {tile}
                 </a>
               ) : (
-                <div key={`${brand.id || index}-${index}`}>
-                  {content}
+                <div key={`${brand.id || "p"}-${index}`} className="shrink-0">
+                  {tile}
                 </div>
               );
             })}

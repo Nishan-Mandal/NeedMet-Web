@@ -3,7 +3,6 @@ import {
   PlusCircle,
   ListFilter,
   Handshake,
-  Sparkles,
   Images,
   MessageSquareQuote,
   TrendingUp,
@@ -39,14 +38,6 @@ export default function QuickActionHub() {
       hoverBorder: "hover:border-emerald-500/30",
     },
     {
-      title: "Promo Banners",
-      link: "/admin/banners",
-      icon: Sparkles,
-      iconColor: "text-amber-600",
-      hoverBg: "hover:bg-amber-50",
-      hoverBorder: "hover:border-amber-500/30",
-    },
-    {
       title: "Home Banners",
       link: "/admin/home-banners",
       icon: Images,
@@ -70,7 +61,7 @@ export default function QuickActionHub() {
         <TrendingUp size={16} />
         Quick Actions & Operations
       </h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
         {actions.map((act, idx) => {
           const Icon = act.icon;
           return (

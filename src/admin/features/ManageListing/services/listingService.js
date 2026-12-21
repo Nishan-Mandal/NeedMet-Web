@@ -82,7 +82,9 @@ export const getListings = async ({
   }
 };
 
-export const createListing = async (listingData) => {
+export const generateListingId = () => doc(collection(firestore, "listings")).id;
+
+export const createListing = async (listingData, customId = null) => {
   if (isApiConfigured) {
     try {
       return await apiRequest("/listings", {
@@ -95,16 +97,17 @@ export const createListing = async (listingData) => {
   }
 
   try {
-    const docRef = doc(collection(firestore, "listings"));
+    const docRef = customId
+      ? doc(firestore, "listings", customId)
+      : doc(collection(firestore, "listings"));
     const uid = auth.currentUser?.uid || "admin";
+    const { isVerified, ...rest } = listingData;
     const payload = {
-      ...listingData,
+      ...rest,
       listingId: docRef.id,
-      verifiedBy: listingData.isVerified ? uid : null,
-      addedBy: uid,
-      rating: 5.0,
-      ratingCount: 1,
-      reviews: 0,
+      verifiedBy: isVerified ? uid : null,
+      addedBy: listingData.addedBy || uid,
+      updatedBy: uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -112,6 +115,69 @@ export const createListing = async (listingData) => {
     return { success: true, listingId: docRef.id, listing: payload };
   } catch (err) {
     console.error("Error creating listing in Firestore:", err);
+    throw err;
+  }
+};
+
+export const getListingById = async (id) => {
+  if (isApiConfigured) {
+    try {
+      return await apiRequest(`/listings/${id}`, { method: "GET" });
+    } catch (err) {
+      if (err.status !== 404) throw err;
+    }
+  }
+
+  try {
+    const docRef = doc(firestore, "listings", id);
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) {
+      throw new Error("Listing not found.");
+    }
+    return {
+      success: true,
+      listing: { id: snap.id, listingId: snap.id, ...snap.data() },
+    };
+  } catch (err) {
+    console.error("Error loading listing by ID from Firestore:", err);
+    throw err;
+  }
+};
+
+export const updateListing = async (id, listingData) => {
+  if (isApiConfigured) {
+    try {
+      return await apiRequest(`/listings/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(listingData),
+      });
+    } catch (err) {
+      if (err.status !== 404) throw err;
+    }
+  }
+
+  try {
+    const docRef = doc(firestore, "listings", id);
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) {
+      throw new Error("Listing not found.");
+    }
+    const existing = snap.data() || {};
+    const uid = auth.currentUser?.uid || "admin";
+
+    const { isVerified, ...rest } = listingData;
+    const payload = {
+      ...rest,
+      listingId: id,
+      verifiedBy: isVerified ? existing.verifiedBy || uid : null,
+      updatedBy: uid,
+      updatedAt: serverTimestamp(),
+    };
+
+    await updateDoc(docRef, payload);
+    return { success: true, listingId: id, listing: { id, ...existing, ...payload } };
+  } catch (err) {
+    console.error("Error updating listing in Firestore:", err);
     throw err;
   }
 };
@@ -162,8 +228,11 @@ export const deleteListing = async (id) => {
 };
 
 export default {
+  generateListingId,
   getListings,
+  getListingById,
   createListing,
+  updateListing,
   toggleVerifyListing,
   deleteListing,
 };

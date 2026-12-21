@@ -1,20 +1,19 @@
 import React from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  X,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, X, List, Eye } from "lucide-react";
 import ActionHeader from "../../../Components/ActionHeader";
+import ConfirmDeleteModal from "../../../Components/ConfirmDeleteModal";
 import { useManageBanners } from "../hooks/useManageBanners";
-import { TAB_CONFIG } from "../utils/bannerUtils";
 import BannerListSection from "../sections/BannerListSection";
+import BannerLivePreviewSection from "../sections/BannerLivePreviewSection";
 import BannerFormModal from "../sections/BannerFormModal";
 import BannerStandalonePreviewModal from "../sections/BannerStandalonePreviewModal";
 
 export default function ManageBanners() {
   const {
-    activeTab,
-    setActiveTab,
+    banners,
+    filteredItems,
+    counts,
+    isFiltered,
     loading,
     saveLoading,
     errorMsg,
@@ -25,39 +24,44 @@ export default function ManageBanners() {
     setSearchQuery,
     statusFilter,
     setStatusFilter,
-    activeItems,
-    filteredItems,
+    viewMode,
+    setViewMode,
     isFormOpen,
-    setIsFormOpen,
     editingBanner,
-    isStandaloneOpen,
-    setIsStandaloneOpen,
     previewBanner,
+    deleteTarget,
+    deleting,
     formData,
     setFormData,
-    uploadingMobile,
-    uploadingDesktop,
+    pendingDesktopFile,
+    setPendingDesktopFile,
+    pendingMobileFile,
+    setPendingMobileFile,
     loadHomeData,
     handleOpenCreate,
     handleOpenEdit,
+    handleCloseForm,
     handleOpenStandalonePreview,
-    handleImageUpload,
+    handleCloseStandalonePreview,
     handleSaveBanner,
     handleToggleStatus,
-    handleDeleteBanner,
-    handleReorder,
+    handleRequestDelete,
+    handleCancelDelete,
+    handleConfirmDelete,
+    handleMove,
   } = useManageBanners();
 
   return (
-    <div className="space-y-6 w-full font-primary">
+    <div className="space-y-5 w-full font-primary">
       {/* Toast Feedback */}
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between text-sm shadow-xs animate-in fade-in slide-in-from-top-2">
+        <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between text-xs sm:text-sm shadow-xs">
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+            <CheckCircle2 size={17} className="text-emerald-600 shrink-0" />
             <span>{successMsg}</span>
           </div>
           <button
+            type="button"
             onClick={() => setSuccessMsg("")}
             className="text-emerald-700 hover:text-emerald-900 p-1 cursor-pointer"
           >
@@ -67,12 +71,13 @@ export default function ManageBanners() {
       )}
 
       {errorMsg && (
-        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-between text-sm shadow-xs animate-in fade-in slide-in-from-top-2">
+        <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-800 flex items-center justify-between text-xs sm:text-sm shadow-xs">
           <div className="flex items-center gap-2">
-            <AlertCircle size={18} className="text-red-600 shrink-0" />
+            <AlertCircle size={17} className="text-red-600 shrink-0" />
             <span>{errorMsg}</span>
           </div>
           <button
+            type="button"
             onClick={() => setErrorMsg("")}
             className="text-red-700 hover:text-red-900 p-1 cursor-pointer"
           >
@@ -81,90 +86,103 @@ export default function ManageBanners() {
         </div>
       )}
 
-      {/* Tabs Switcher for Banners Categories */}
-      <div className="flex items-center gap-2 p-1.5 bg-slate-100/90 rounded-2xl border border-slate-200/80 w-fit overflow-x-auto">
-        {TAB_CONFIG.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
-                isActive
-                  ? "bg-white text-[#0f5c3e] shadow-xs font-bold"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
-              }`}
-            >
-              <Icon size={16} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Action Header with Filters & Search */}
+      {/* Action Header */}
       <ActionHeader
         filters={[
-          { value: "all", label: "All Items", count: activeItems.length },
-          {
-            value: "active",
-            label: "Active Only",
-            count: activeItems.filter((i) => i.isActive).length,
-          },
-          {
-            value: "inactive",
-            label: "Inactive Only",
-            count: activeItems.filter((i) => !i.isActive).length,
-          },
+          { value: "all", label: "All Banners", count: counts.total },
+          { value: "active", label: "Active", count: counts.active },
+          { value: "inactive", label: "Hidden", count: counts.inactive },
         ]}
         activeFilter={statusFilter}
         onFilterChange={setStatusFilter}
-        searchPlaceholder={`Search ${activeTab}...`}
+        searchPlaceholder="Search banner title or route..."
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         onRefresh={loadHomeData}
         refreshing={loading}
         actionLabel="Add Banner"
         onActionClick={handleOpenCreate}
-      />
+      >
+        <div className="flex items-center bg-slate-100 p-1 rounded-full border border-slate-200/80 shrink-0">
+          <button
+            type="button"
+            onClick={() => setViewMode("list")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+              viewMode === "list"
+                ? "bg-white text-slate-800 shadow-xs"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            <List size={14} />
+            <span>List</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("preview")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+              viewMode === "preview"
+                ? "bg-white text-[#0f5c3e] shadow-xs"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            <Eye size={14} />
+            <span>Live Preview</span>
+          </button>
+        </div>
+      </ActionHeader>
 
-      {/* Main List Section */}
-      <BannerListSection
-        loading={loading}
-        items={filteredItems}
-        totalCount={activeItems.length}
-        activeTab={activeTab}
-        searchQuery={searchQuery}
-        onEdit={handleOpenEdit}
-        onDelete={handleDeleteBanner}
-        onToggleStatus={handleToggleStatus}
-        onPreview={handleOpenStandalonePreview}
-        onReorder={handleReorder}
-      />
+      {/* Main Content */}
+      {viewMode === "list" ? (
+        <BannerListSection
+          loading={loading}
+          items={filteredItems}
+          searchQuery={searchQuery}
+          disableReorder={isFiltered}
+          onOpenCreate={handleOpenCreate}
+          onMove={handleMove}
+          onToggleStatus={handleToggleStatus}
+          onPreview={handleOpenStandalonePreview}
+          onEdit={handleOpenEdit}
+          onDelete={handleRequestDelete}
+        />
+      ) : (
+        <BannerLivePreviewSection banners={banners} />
+      )}
 
       {/* Create / Edit Modal */}
       <BannerFormModal
         isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
+        onClose={handleCloseForm}
         onSubmit={handleSaveBanner}
         formData={formData}
         setFormData={setFormData}
-        activeTab={activeTab}
+        pendingDesktopFile={pendingDesktopFile}
+        setPendingDesktopFile={setPendingDesktopFile}
+        pendingMobileFile={pendingMobileFile}
+        setPendingMobileFile={setPendingMobileFile}
         editingBanner={editingBanner}
         saveLoading={saveLoading}
-        onUploadImage={handleImageUpload}
-        uploadingMobile={uploadingMobile}
-        uploadingDesktop={uploadingDesktop}
       />
 
-      {/* Standalone Device Viewport Preview Modal */}
+      {/* Standalone Viewport Preview Modal */}
       <BannerStandalonePreviewModal
-        isOpen={isStandaloneOpen}
-        onClose={() => setIsStandaloneOpen(false)}
         banner={previewBanner}
-        activeTab={activeTab}
+        onClose={handleCloseStandalonePreview}
+      />
+
+      {/* In-App Delete Confirmation Modal */}
+      <ConfirmDeleteModal
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Home Banner"
+        description={
+          deleteTarget
+            ? `Delete "${deleteTarget.title || "this banner"}" from the homepage? This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete Banner"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
       />
     </div>
   );

@@ -48,12 +48,6 @@ function Home() {
 
   const categoryList = homeData?.listings ?? [];
 
-  const activePromoBanners = useMemo(() => {
-    return (homeData?.promoBanners || [])
-      .filter((b) => b.isActive !== false)
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  }, [homeData?.promoBanners]);
-
   const activeBanners = useMemo(() => {
     return (homeData?.banners || [])
       .filter((b) => b.isActive !== false)
@@ -138,7 +132,10 @@ function Home() {
         <TrendingSearches />
       </div>
 
-      {/* 4. BUSINESSES NEAR YOU / RECOMMENDED */}
+      {/* 4. OUR PARTNERS (Marquee separated from Testimonials & Team) */}
+      <PartnerNetworkSection />
+
+      {/* 5. BUSINESSES NEAR YOU / RECOMMENDED */}
       {recommendedListings.length > 0 && (
         <ListingSection
           title="Businesses Near You"
@@ -150,10 +147,13 @@ function Home() {
         />
       )}
 
-      {/* 5. EXPLORE BUSINESSES BY LOCATION (REGIONAL HUBS) */}
+      {/* 6. EXPLORE BUSINESSES BY LOCATION (REGIONAL HUBS) */}
       <Hyperlocal />
 
-      {/* 6. WHY DISCOVER WITH NEEDMET */}
+      {/* 7. TESTIMONIALS (Reviews carousel separated from Partners & Team) */}
+      <TestimonialSection />
+
+      {/* 8. WHY DISCOVER WITH NEEDMET */}
       <WhyDiscoverNeedMet />
 
       {/* 7. NEWLY ADDED LISTINGS */}
@@ -168,15 +168,15 @@ function Home() {
         />
       )}
 
-      {/* 8. PROMO BANNER */}
-      {(activePromoBanners[0] || activeBanners[0]) && (
+      {/* 8. HOME BANNER */}
+      {activeBanners[0] && (
         <Banner
-          imageUrl={(activePromoBanners[0] || activeBanners[0]).imageUrl}
-          webUrl={(activePromoBanners[0] || activeBanners[0]).webUrl}
-          route={(activePromoBanners[0] || activeBanners[0]).route}
-          image={(activePromoBanners[0] || activeBanners[0]).image}
-          weburl={(activePromoBanners[0] || activeBanners[0]).weburl}
-          redirectUrl={(activePromoBanners[0] || activeBanners[0]).redirectUrl}
+          imageUrl={activeBanners[0].imageUrl}
+          webUrl={activeBanners[0].webUrl}
+          route={activeBanners[0].route}
+          image={activeBanners[0].image}
+          weburl={activeBanners[0].weburl}
+          redirectUrl={activeBanners[0].redirectUrl}
         />
       )}
 
@@ -187,8 +187,7 @@ function Home() {
 
         if (!listings || listings.length === 0) return null;
 
-        const bannerPool = activeBanners.length > 0 ? activeBanners : activePromoBanners;
-        const bannerItem = bannerPool.length > 0 ? bannerPool[index % bannerPool.length] : null;
+        const bannerItem = activeBanners.length > 0 ? activeBanners[index % activeBanners.length] : null;
 
         return (
           <Fragment key={category}>
@@ -215,16 +214,10 @@ function Home() {
         );
       })}
 
-      {/* 10. LOCAL GUIDES & ARTICLES */}
+      {/* 11. LOCAL GUIDES & ARTICLES */}
       <ArticleHomeSection />
 
-      {/* 11. OUR PARTNERS */}
-      <PartnerNetworkSection />
-
-      {/* 12. TESTIMONIALS */}
-      <TestimonialSection />
-
-      {/* 12. TEAM SECTION */}
+      {/* 12. TEAM SECTION (Compact moving cards above CTA) */}
       <TeamSection members={activeTeamMembers} />
 
       {/* 13. LIST YOUR BUSINESS CTA */}

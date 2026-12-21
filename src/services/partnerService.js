@@ -1,4 +1,4 @@
-﻿import { firestore } from "../firebase/firebaseConfig";
+import { firestore } from "../firebase/firebaseConfig";
 import {
   collection,
   doc,
@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 
 const STORAGE_KEY = "needmet_db_partners_v2";
+const VALID_CATEGORIES = ["strategic", "technology", "service"];
 
 function getCachedPartners() {
   try {
@@ -31,9 +32,54 @@ function setCachedPartners(list) {
   }
 }
 
+export function normalizeWebsiteUrl(url = "") {
+  const trimmed = String(url || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function isValidWebsiteUrl(url = "") {
+  if (!url) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function normalizePartnerPayload(partnerData = {}, id) {
+  const website = normalizeWebsiteUrl(partnerData.website);
+  if (website && !isValidWebsiteUrl(website)) {
+    throw new Error("Please enter a valid website URL (e.g. https://example.com).");
+  }
+
+  const rawCategory = String(partnerData.category || "").toLowerCase().trim();
+  const category = VALID_CATEGORIES.includes(rawCategory) ? rawCategory : "";
+
+  return {
+    id,
+    name: String(partnerData.name || "").trim(),
+    logo: String(partnerData.logo || "").trim(),
+    website,
+    category,
+    description: String(partnerData.description || "").trim(),
+    isActive: partnerData.isActive !== false,
+    order: Number(partnerData.order) || 1,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function notifyPartnersChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("needmet:partners_changed"));
+  }
+}
+
 /**
  * Fetch all partners from Firestore database.
- * No hardcoded seed data — if database is empty, returns empty array [].
+ * Uses localStorage strictly as an offline read fallback.
  */
 export async function getPartners(statusFilter = "all") {
   try {
@@ -46,152 +92,117 @@ export async function getPartners(statusFilter = "all") {
       snap = await getDocs(partnersRef);
     }
 
-    const items = snap.docs.map((d) => ({
-      id: d.id,
-      ...d.data(),
-    }));
+    const items = snap.docs
+      .map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }))
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
-    // Cache the real DB documents locally
     setCachedPartners(items);
 
-    let filtered = items;
     if (statusFilter === "active") {
-      filtered = filtered.filter((p) => p.isActive !== false);
-    } else if (statusFilter === "inactive") {
-      filtered = filtered.filter((p) => p.isActive === false);
+      return items.filter((p) => p.isActive !== false);
     }
-
-    return filtered;
+    if (statusFilter === "inactive") {
+      return items.filter((p) => p.isActive === false);
+    }
+    return items;
   } catch (error) {
     console.warn("Firestore partners fetch error:", error.message);
-    // Offline fallback to real DB cache (never seed)
-    let cached = getCachedPartners();
+    const cached = getCachedPartners();
     if (statusFilter === "active") {
-      cached = cached.filter((p) => p.isActive !== false);
-    } else if (statusFilter === "inactive") {
-      cached = cached.filter((p) => p.isActive === false);
+      return cached.filter((p) => p.isActive !== false);
+    }
+    if (statusFilter === "inactive") {
+      return cached.filter((p) => p.isActive === false);
     }
     return cached;
   }
 }
 
 /**
- * Create a new partner record
+ * Create a new partner record in Firestore.
+ * Propagates errors so admin UI never reports fake success.
  */
 export async function createPartner(partnerData) {
   const id = partnerData.id || `p_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-  const record = {
-    name: partnerData.name || "",
-    logo: partnerData.logo || "",
-    id,
-    isActive: partnerData.isActive !== false,
-    order: Number(partnerData.order) || 1,
-    updatedAt: new Date().toISOString(),
-  };
+  const record = normalizePartnerPayload(partnerData, id);
 
-  try {
-    const docRef = doc(firestore, "partners", id);
-    await setDoc(docRef, {
-      ...record,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    console.warn("Firestore write error, saving to local cache:", err.message);
-  }
+  if (!record.name) throw new Error("Partner name is required.");
+  if (!record.logo) throw new Error("Partner logo image is required.");
 
-  // Update local cache
+  const docRef = doc(firestore, "partners", id);
+  await setDoc(docRef, {
+    ...record,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
   const cached = getCachedPartners();
-  const updated = [...cached, record];
-  setCachedPartners(updated);
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("needmet:partners_changed"));
-  }
+  setCachedPartners([...cached, record].sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0)));
+  notifyPartnersChanged();
 
   return record;
 }
 
 /**
- * Update an existing partner record
+ * Update an existing partner record in Firestore.
  */
 export async function updatePartner(id, partnerData) {
-  const payload = {
-    name: partnerData.name || "",
-    logo: partnerData.logo || "",
-    id,
-    isActive: partnerData.isActive !== false,
-    order: Number(partnerData.order) || 1,
-    updatedAt: new Date().toISOString(),
-  };
+  const payload = normalizePartnerPayload(partnerData, id);
 
-  try {
-    const docRef = doc(firestore, "partners", id);
-    await updateDoc(docRef, {
-      ...payload,
-      updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    console.warn("Firestore update error, updating local cache:", err.message);
-  }
+  if (!payload.name) throw new Error("Partner name is required.");
+  if (!payload.logo) throw new Error("Partner logo image is required.");
+
+  const docRef = doc(firestore, "partners", id);
+  await updateDoc(docRef, {
+    ...payload,
+    updatedAt: serverTimestamp(),
+  });
 
   const cached = getCachedPartners();
   const updated = cached.map((p) => (p.id === id ? { ...p, ...payload } : p));
   setCachedPartners(updated);
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("needmet:partners_changed"));
-  }
+  notifyPartnersChanged();
 
   return payload;
 }
 
 /**
- * Delete a partner
+ * Delete a partner from Firestore.
  */
 export async function deletePartner(id) {
-  try {
-    const docRef = doc(firestore, "partners", id);
-    await deleteDoc(docRef);
-  } catch (err) {
-    console.warn("Firestore delete error, removing from local cache:", err.message);
-  }
+  const docRef = doc(firestore, "partners", id);
+  await deleteDoc(docRef);
 
   const cached = getCachedPartners();
-  const updated = cached.filter((p) => p.id !== id);
-  setCachedPartners(updated);
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("needmet:partners_changed"));
-  }
+  setCachedPartners(cached.filter((p) => p.id !== id));
+  notifyPartnersChanged();
 
   return { success: true, id };
 }
 
 /**
- * Toggle a partner's active state
+ * Toggle a partner's active state in Firestore.
  */
 export async function togglePartnerStatus(id, currentStatus) {
   const nextStatus = !currentStatus;
-  try {
-    const docRef = doc(firestore, "partners", id);
-    await updateDoc(docRef, {
-      isActive: nextStatus,
-      updatedAt: serverTimestamp(),
-    });
-  } catch (err) {
-    console.warn("Firestore toggle error, updating local cache:", err.message);
-  }
+  const docRef = doc(firestore, "partners", id);
+  await updateDoc(docRef, {
+    isActive: nextStatus,
+    updatedAt: serverTimestamp(),
+  });
 
   const cached = getCachedPartners();
-  const updated = cached.map((p) => (p.id === id ? { ...p, isActive: nextStatus } : p));
-  setCachedPartners(updated);
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("needmet:partners_changed"));
-  }
+  setCachedPartners(cached.map((p) => (p.id === id ? { ...p, isActive: nextStatus } : p)));
+  notifyPartnersChanged();
 
   return { success: true, id, isActive: nextStatus };
 }
 
 /**
- * Reorder partners and persist updated order indices
+ * Reorder partners and persist updated order indices in Firestore.
  */
 export async function reorderPartners(orderedList) {
   const updatedList = orderedList.map((partner, index) => ({
@@ -200,24 +211,18 @@ export async function reorderPartners(orderedList) {
     updatedAt: new Date().toISOString(),
   }));
 
-  setCachedPartners(updatedList);
-
-  try {
-    const promises = updatedList.map((p) => {
+  await Promise.all(
+    updatedList.map((p) => {
       const docRef = doc(firestore, "partners", p.id);
       return updateDoc(docRef, {
         order: p.order,
         updatedAt: serverTimestamp(),
-      }).catch((e) => console.warn(`Reorder sync failed for partner ${p.id}:`, e));
-    });
-    await Promise.all(promises);
-  } catch (err) {
-    console.warn("Error persisting partner order to Firestore:", err);
-  }
+      });
+    })
+  );
 
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("needmet:partners_changed"));
-  }
+  setCachedPartners(updatedList);
+  notifyPartnersChanged();
 
   return updatedList;
 }

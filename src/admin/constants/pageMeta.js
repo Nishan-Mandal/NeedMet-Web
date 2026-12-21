@@ -6,8 +6,6 @@ import {
   Store,
   PlusCircle,
   Images,
-  Sparkles,
-  Layers,
   Handshake,
   MessageSquareQuote,
   Users,
@@ -57,20 +55,15 @@ export const PAGE_META = {
     description: "Securely provision and verify a merchant profile directly from the admin console.",
     icon: PlusCircle,
   },
-  "/admin/banners": {
-    title: "Promo & Banner Management",
-    description: "Configure promotional hero graphics, viewport assets, and redirect routing.",
-    icon: Sparkles,
-  },
   "/admin/home-banners": {
-    title: "Promo & Banner Management",
-    description: "Manage homepage category divider banners and display priorities.",
+    title: "Home Banners",
+    description: "Manage responsive banners displayed across the homepage.",
     icon: Images,
   },
-  "/admin/posters": {
-    title: "Promo & Banner Management",
-    description: "Configure spotlight posters and vertical marketing displays.",
-    icon: Layers,
+  "/admin/banners": {
+    title: "Home Banners",
+    description: "Manage responsive banners displayed across the homepage.",
+    icon: Images,
   },
   "/admin/partners": {
     title: "Partner Management",

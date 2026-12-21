@@ -1,4 +1,4 @@
-import { Store, Handshake, MessageSquareQuote, Sparkles } from "lucide-react";
+import { Store, Handshake, MessageSquareQuote, Images } from "lucide-react";
 import KpiCard from "../../../Components/KpiCard";
 
 /**
@@ -31,12 +31,12 @@ export default function DashboardKpiSection({ stats }) {
       link: "/admin/reviews",
     },
     {
-      label: "Promo Banners",
+      label: "Home Banners",
       value: stats?.banners?.total ?? "—",
-      subValue: "Active campaigns",
-      icon: Sparkles,
+      subValue: "Homepage banners",
+      icon: Images,
       variant: "teal",
-      link: "/admin/banners",
+      link: "/admin/home-banners",
     },
   ];
 

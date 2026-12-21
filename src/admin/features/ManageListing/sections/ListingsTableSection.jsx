@@ -67,7 +67,7 @@ export default function ListingsTableSection({
             <th className="px-5 py-3.5">Category</th>
             <th className="px-5 py-3.5">Contact & Location</th>
             <th className="px-5 py-3.5">Status</th>
-            <th className="px-5 py-3.5 text-right">Verification & Actions</th>
+            <th className="px-5 py-3.5 text-right">Actions</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">

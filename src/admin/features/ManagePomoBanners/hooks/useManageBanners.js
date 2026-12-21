@@ -1,77 +1,75 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import {
-  getHomeDocument,
-  saveBanners,
-  toggleBannerStatus,
-  reorderBanners,
-  deleteBanner,
+  getHomeBanners,
+  saveHomeBanners,
+  toggleHomeBannerStatus,
+  reorderHomeBanners,
+  deleteHomeBanner,
 } from "../services/homeBannerService";
 import { uploadBannerImage } from "../../../../services/firebase/storage/bannerImageService";
 
-export function useManageBanners() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab") || "promoBanners";
-  const [activeTab, setActiveTab] = useState(
-    ["promoBanners", "banners", "posters"].includes(initialTab)
-      ? initialTab
-      : "promoBanners"
-  );
+const EMPTY_FORM = {
+  title: "",
+  imageUrl: "",
+  webUrl: "",
+  route: "",
+  isActive: true,
+};
 
+export function useManageBanners() {
+  const queryClient = useQueryClient();
   const [docId, setDocId] = useState(null);
-  const [allData, setAllData] = useState({
-    promoBanners: [],
-    banners: [],
-    posters: [],
-  });
+  const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saveLoading, setSaveLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
-  // Search & Filter
+  // Search, Filter & View Mode
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [viewMode, setViewMode] = useState("list"); // "list" | "preview"
 
   // Modal State
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBanner, setEditingBanner] = useState(null);
-  const [isStandaloneOpen, setIsStandaloneOpen] = useState(false);
   const [previewBanner, setPreviewBanner] = useState(null);
 
-  // Form State
-  const [formData, setFormData] = useState({
-    title: "",
-    imageUrl: "",
-    webUrl: "",
-    route: "",
-    isActive: true,
-  });
-  const [uploadingMobile, setUploadingMobile] = useState(false);
-  const [uploadingDesktop, setUploadingDesktop] = useState(false);
+  // Delete Confirmation Modal State
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
-  // Sync tab with URL search parameter
-  useEffect(() => {
-    setSearchParams({ tab: activeTab }, { replace: true });
-    setSearchQuery("");
-    setStatusFilter("all");
-  }, [activeTab, setSearchParams]);
+  // Form State + Deferred Upload Files
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [pendingDesktopFile, setPendingDesktopFile] = useState(null);
+  const [pendingMobileFile, setPendingMobileFile] = useState(null);
 
-  // Load Home Document on Mount
+  const invalidateHomepageCache = useCallback(() => {
+    try {
+      if (queryClient) {
+        queryClient.invalidateQueries({ queryKey: ["homeDetails"] });
+      }
+    } catch (err) {
+      console.warn("Could not invalidate homeDetails cache:", err);
+    }
+  }, [queryClient]);
+
+  const showSuccess = (msg) => {
+    setSuccessMsg(msg);
+    setTimeout(() => setSuccessMsg(""), 3500);
+  };
+
   const loadHomeData = useCallback(async () => {
     try {
       setLoading(true);
       setErrorMsg("");
-      const res = await getHomeDocument();
+      const res = await getHomeBanners();
       setDocId(res.docId);
-      setAllData({
-        promoBanners: res.promoBanners || [],
-        banners: res.banners || [],
-        posters: res.posters || [],
-      });
+      setBanners(res.banners || []);
     } catch (err) {
-      console.error("Failed to load banners:", err);
-      setErrorMsg("Failed to load banners from server. Please try again.");
+      console.error("Failed to load home banners:", err);
+      setErrorMsg(err.message || "Failed to load home banners from Firestore.");
     } finally {
       setLoading(false);
     }
@@ -81,86 +79,71 @@ export function useManageBanners() {
     loadHomeData();
   }, [loadHomeData]);
 
-  // Active items for the selected tab
-  const activeItems = useMemo(() => {
-    return allData[activeTab] || [];
-  }, [allData, activeTab]);
+  const counts = useMemo(() => {
+    const total = banners.length;
+    const active = banners.filter((b) => b.isActive !== false).length;
+    const inactive = total - active;
+    return { total, active, inactive };
+  }, [banners]);
 
-  // Filtered and Searched items
+  const isFiltered = statusFilter !== "all" || Boolean(searchQuery.trim());
+
   const filteredItems = useMemo(() => {
-    let result = [...activeItems];
+    const q = searchQuery.toLowerCase().trim();
+    return banners.filter((b) => {
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "active" && b.isActive !== false) ||
+        (statusFilter === "inactive" && b.isActive === false);
 
-    if (statusFilter === "active") {
-      result = result.filter((b) => b.isActive);
-    } else if (statusFilter === "inactive") {
-      result = result.filter((b) => !b.isActive);
-    }
+      const matchesSearch =
+        !q ||
+        b.title?.toLowerCase().includes(q) ||
+        b.route?.toLowerCase().includes(q) ||
+        b.redirectUrl?.toLowerCase().includes(q);
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter(
-        (b) =>
-          b.title?.toLowerCase().includes(q) ||
-          b.route?.toLowerCase().includes(q) ||
-          b.id?.toLowerCase().includes(q)
-      );
-    }
-
-    return result.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  }, [activeItems, statusFilter, searchQuery]);
+      return matchesStatus && matchesSearch;
+    });
+  }, [banners, statusFilter, searchQuery]);
 
   const handleOpenCreate = () => {
     setEditingBanner(null);
-    setFormData({
-      title: "",
-      imageUrl: "",
-      webUrl: "",
-      route: "",
-      isActive: true,
-    });
+    setPendingDesktopFile(null);
+    setPendingMobileFile(null);
+    setErrorMsg("");
+    setFormData(EMPTY_FORM);
     setIsFormOpen(true);
   };
 
   const handleOpenEdit = (banner) => {
     setEditingBanner(banner);
+    setPendingDesktopFile(null);
+    setPendingMobileFile(null);
+    setErrorMsg("");
     setFormData({
       title: banner.title || "",
       imageUrl: banner.imageUrl || banner.image || "",
       webUrl: banner.webUrl || banner.weburl || "",
       route: banner.route || banner.redirectUrl || "",
-      isActive: banner.isActive !== undefined ? banner.isActive : true,
+      isActive: banner.isActive !== false,
     });
     setIsFormOpen(true);
   };
 
-  const handleOpenStandalonePreview = (banner) => {
-    setPreviewBanner(banner);
-    setIsStandaloneOpen(true);
+  const handleCloseForm = () => {
+    setIsFormOpen(false);
+    setEditingBanner(null);
+    setPendingDesktopFile(null);
+    setPendingMobileFile(null);
+    setFormData(EMPTY_FORM);
   };
 
-  const handleImageUpload = async (file, targetType) => {
-    if (!file) return;
+  const handleOpenStandalonePreview = (banner) => {
+    setPreviewBanner(banner);
+  };
 
-    if (targetType === "mobile") setUploadingMobile(true);
-    if (targetType === "desktop") setUploadingDesktop(true);
-
-    try {
-      const downloadUrl = await uploadBannerImage(file, {
-        target: targetType,
-        category: activeTab,
-      });
-
-      setFormData((prev) => ({
-        ...prev,
-        [targetType === "mobile" ? "imageUrl" : "webUrl"]: downloadUrl,
-      }));
-    } catch (err) {
-      console.error("Banner upload error:", err);
-      setErrorMsg("Failed to upload image. Please try again or provide a direct URL.");
-    } finally {
-      if (targetType === "mobile") setUploadingMobile(false);
-      if (targetType === "desktop") setUploadingDesktop(false);
-    }
+  const handleCloseStandalonePreview = () => {
+    setPreviewBanner(null);
   };
 
   const handleSaveBanner = async (e) => {
@@ -169,8 +152,13 @@ export function useManageBanners() {
       setErrorMsg("Banner title is required.");
       return;
     }
-    if (!formData.imageUrl && !formData.webUrl) {
-      setErrorMsg("At least one image URL (mobile or desktop) is required.");
+    if (
+      !formData.imageUrl.trim() &&
+      !formData.webUrl.trim() &&
+      !pendingDesktopFile &&
+      !pendingMobileFile
+    ) {
+      setErrorMsg("At least one image (desktop or mobile) is required.");
       return;
     }
 
@@ -178,37 +166,57 @@ export function useManageBanners() {
       setSaveLoading(true);
       setErrorMsg("");
 
-      let updatedList = [];
-      if (editingBanner) {
-        updatedList = activeItems.map((item) =>
-          item.id === editingBanner.id ? { ...item, ...formData } : item
+      let finalWebUrl = formData.webUrl.trim();
+      let finalMobileUrl = formData.imageUrl.trim();
+
+      const uploads = [];
+      if (pendingDesktopFile) {
+        uploads.push(
+          uploadBannerImage(pendingDesktopFile, {
+            target: "desktop",
+            category: "banners",
+          }).then((url) => {
+            finalWebUrl = url;
+          })
         );
-      } else {
-        const newBanner = {
-          ...formData,
-          order: activeItems.length,
-        };
-        updatedList = [...activeItems, newBanner];
+      }
+      if (pendingMobileFile) {
+        uploads.push(
+          uploadBannerImage(pendingMobileFile, {
+            target: "mobile",
+            category: "banners",
+          }).then((url) => {
+            finalMobileUrl = url;
+          })
+        );
+      }
+      if (uploads.length > 0) {
+        await Promise.all(uploads);
       }
 
-      const saved = await saveBanners({
-        docId,
-        type: activeTab,
-        items: updatedList,
-      });
+      const payload = {
+        ...formData,
+        title: formData.title.trim(),
+        webUrl: finalWebUrl,
+        imageUrl: finalMobileUrl,
+        route: formData.route.trim(),
+      };
 
-      setAllData((prev) => ({
-        ...prev,
-        [activeTab]: saved,
-      }));
+      const updatedList = editingBanner
+        ? banners.map((item) =>
+            item.id === editingBanner.id ? { ...item, ...payload } : item
+          )
+        : [...banners, { ...payload, order: banners.length }];
 
-      setIsFormOpen(false);
-      setSuccessMsg(
+      const saved = await saveHomeBanners({ docId, items: updatedList });
+      setBanners(saved);
+      invalidateHomepageCache();
+      handleCloseForm();
+      showSuccess(
         editingBanner
-          ? "Banner updated successfully."
-          : "New banner added successfully."
+          ? `Updated "${payload.title}" successfully.`
+          : `Added "${payload.title}" to home banners.`
       );
-      setTimeout(() => setSuccessMsg(""), 3500);
     } catch (err) {
       console.error("Save banner error:", err);
       setErrorMsg(err.message || "Failed to save banner.");
@@ -217,89 +225,84 @@ export function useManageBanners() {
     }
   };
 
-  const handleToggleStatus = async (bannerId, currentStatus) => {
+  const handleToggleStatus = async (banner) => {
     try {
-      const nextStatus = !currentStatus;
-      const updated = await toggleBannerStatus({
+      setErrorMsg("");
+      const nextStatus = banner.isActive === false;
+      const updated = await toggleHomeBannerStatus({
         docId,
-        type: activeTab,
-        items: activeItems,
-        bannerId,
+        items: banners,
+        bannerId: banner.id,
         newStatus: nextStatus,
       });
-
-      setAllData((prev) => ({
-        ...prev,
-        [activeTab]: updated,
-      }));
-
-      setSuccessMsg("Banner status updated.");
-      setTimeout(() => setSuccessMsg(""), 2500);
+      setBanners(updated);
+      invalidateHomepageCache();
+      showSuccess(
+        `"${banner.title || "Banner"}" is now ${nextStatus ? "active" : "hidden"} on the homepage.`
+      );
     } catch (err) {
       setErrorMsg(err.message || "Failed to update banner status.");
-      setTimeout(() => setErrorMsg(""), 3500);
     }
   };
 
-  const handleDeleteBanner = async (bannerId, title) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${title || "this banner"}"?`
-    );
-    if (!confirmed) return;
+  const handleRequestDelete = (banner) => {
+    setDeleteTarget(banner);
+  };
 
+  const handleCancelDelete = () => {
+    if (!deleting) setDeleteTarget(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      const updated = await deleteBanner({
+      setDeleting(true);
+      setErrorMsg("");
+      const updated = await deleteHomeBanner({
         docId,
-        type: activeTab,
-        items: activeItems,
-        bannerId,
+        items: banners,
+        bannerId: deleteTarget.id,
       });
-
-      setAllData((prev) => ({
-        ...prev,
-        [activeTab]: updated,
-      }));
-
-      setSuccessMsg("Banner deleted successfully.");
-      setTimeout(() => setSuccessMsg(""), 2500);
+      setBanners(updated);
+      invalidateHomepageCache();
+      showSuccess(`Deleted "${deleteTarget.title || "banner"}".`);
+      setDeleteTarget(null);
     } catch (err) {
       setErrorMsg(err.message || "Failed to delete banner.");
-      setTimeout(() => setErrorMsg(""), 3500);
+    } finally {
+      setDeleting(false);
     }
   };
 
-  const handleReorder = async (direction, index) => {
+  const handleMove = async (bannerId, direction) => {
+    if (isFiltered) return;
+    const index = banners.findIndex((b) => b.id === bannerId);
+    if (index === -1) return;
     const targetIndex = direction === "up" ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= activeItems.length) return;
+    if (targetIndex < 0 || targetIndex >= banners.length) return;
 
-    const reordered = [...activeItems];
+    const previous = banners;
+    const reordered = [...banners];
     const [moved] = reordered.splice(index, 1);
     reordered.splice(targetIndex, 0, moved);
-
-    setAllData((prev) => ({
-      ...prev,
-      [activeTab]: reordered,
-    }));
+    setBanners(reordered);
 
     try {
-      const saved = await reorderBanners({
-        docId,
-        type: activeTab,
-        items: reordered,
-      });
-      setAllData((prev) => ({
-        ...prev,
-        [activeTab]: saved,
-      }));
+      const saved = await reorderHomeBanners({ docId, items: reordered });
+      setBanners(saved);
+      invalidateHomepageCache();
     } catch (err) {
       console.error("Reorder failed:", err);
-      loadHomeData();
+      setBanners(previous);
+      setErrorMsg("Failed to save banner order.");
     }
   };
 
   return {
-    activeTab,
-    setActiveTab,
+    banners,
+    filteredItems,
+    counts,
+    isFiltered,
     loading,
     saveLoading,
     errorMsg,
@@ -310,27 +313,31 @@ export function useManageBanners() {
     setSearchQuery,
     statusFilter,
     setStatusFilter,
-    activeItems,
-    filteredItems,
+    viewMode,
+    setViewMode,
     isFormOpen,
-    setIsFormOpen,
     editingBanner,
-    isStandaloneOpen,
-    setIsStandaloneOpen,
     previewBanner,
+    deleteTarget,
+    deleting,
     formData,
     setFormData,
-    uploadingMobile,
-    uploadingDesktop,
+    pendingDesktopFile,
+    setPendingDesktopFile,
+    pendingMobileFile,
+    setPendingMobileFile,
     loadHomeData,
     handleOpenCreate,
     handleOpenEdit,
+    handleCloseForm,
     handleOpenStandalonePreview,
-    handleImageUpload,
+    handleCloseStandalonePreview,
     handleSaveBanner,
     handleToggleStatus,
-    handleDeleteBanner,
-    handleReorder,
+    handleRequestDelete,
+    handleCancelDelete,
+    handleConfirmDelete,
+    handleMove,
   };
 }
 
