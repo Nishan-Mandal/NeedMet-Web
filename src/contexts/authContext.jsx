@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "../firebase/firebaseConfig.js";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { getUserByPhone } from "../services/firebase/firestore/userService.js";
+import { getUserByUid, isAdminUser, isStaffUser } from "../services/firebase/firestore/userService.js";
 import { Loader } from "../components";
 
 const defaultAuthContextValue = {
   currentUser: null,
   userData: null,
   userLoggedIn: false,
+  isAdmin: false,
+  isStaff: false,
   loading: true,
   logout: async () => {},
 };
@@ -39,14 +41,8 @@ export function AuthProvider({ children }) {
         try {
           if (user) {
             setCurrentUser(user);
-
-            if (user.phoneNumber) {
-              const phoneClean = user.phoneNumber.startsWith("+91")
-                ? user.phoneNumber.slice(3)
-                : user.phoneNumber.replace(/[^\d]/g, '').slice(-10);
-              const firestoreUser = await getUserByPhone(phoneClean);
-              setUserData(firestoreUser);
-            }
+            const firestoreUser = await getUserByUid(user.uid);
+            setUserData(firestoreUser);
           } else {
             setCurrentUser(null);
             setUserData(null);
@@ -62,10 +58,15 @@ export function AuthProvider({ children }) {
     return unsubscribe;
   }, []);
 
+  const isAdmin = isAdminUser(userData);
+  const isStaff = isStaffUser(userData);
+
   const value = {
     currentUser,
     userData,
     userLoggedIn: !!currentUser,
+    isAdmin,
+    isStaff,
     loading,
     logout,
   };

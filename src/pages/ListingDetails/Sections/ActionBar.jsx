@@ -7,6 +7,7 @@ import { useToast } from "../../../contexts/toastContext.jsx";
 import { getHomeDetails } from "../../../services/firebase/firestore/homeService.js";
 import { useQuery } from "@tanstack/react-query";
 import QrPosterModal from "../../../components/QR/QrPosterModal.jsx";
+import { trackOutboundAction } from "../../../services/analytics/tracker.js";
 
 /* ──────────────────────────────────────────────────────────────
    ActionBar.jsx
@@ -53,12 +54,14 @@ export default function ActionBar({ listing = {} }) {
 
   const handleHelp = () => {
     if (contactNo) {
+      trackOutboundAction({ listing, actionType: "whatsapp", targetValue: contactNo });
       const whatsappLink = `https://wa.me/${contactNo.replace(/[^\d]/g, '')}`;
       window.open(whatsappLink, '_blank');
     }
   };
 
   const handleShare = async () => {
+    trackOutboundAction({ listing, actionType: "share" });
     const url = window.location.href;
     const shareTitle = listing?.name || 'Business';
     if (navigator.share) {
@@ -230,6 +233,7 @@ export default function ActionBar({ listing = {} }) {
     const cleanPhone = String(phoneNumber).replace(/[^\d+]/g, '');
 
     const handleCallClick = (e) => {
+      trackOutboundAction({ listing, actionType: "phone", targetValue: phoneNumber });
       if (navigator.clipboard) {
         navigator.clipboard.writeText(phoneNumber).then(() => {
           showToast(`Copied ${phoneNumber} to clipboard!`, "regular");
@@ -271,6 +275,7 @@ export default function ActionBar({ listing = {} }) {
         href={`https://www.google.com/maps/dir/?api=1&destination=${listing.geo.lat},${listing.geo.lng}`}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackOutboundAction({ listing, actionType: "directions", targetValue: `${listing.geo.lat},${listing.geo.lng}` })}
         aria-label="Get directions"
         title="Directions on Google Maps"
         className={`group flex h-8.5 sm:h-9 px-3.5 sm:px-4 items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-primary/25 bg-primary-surface text-primary hover:bg-primary hover:text-white transition-all duration-150 active:scale-95 box-shadow text-xs sm:text-sm font-bold no-underline ${

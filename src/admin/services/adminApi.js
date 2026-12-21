@@ -1,13 +1,9 @@
 import * as authService from "./Auth";
-import * as dashboardService from "./Dashboard";
-import * as listingService from "./Listing";
-import * as couponService from "./Coupons";
-import * as cashCodeService from "./cashCodes";
-import * as planService from "./Plans";
-import * as orderService from "./Orders";
-import * as paymentService from "./Payments";
-import * as partnerService from "./Partners";
-import * as reviewService from "./Reviews";
+import * as dashboardService from "../features/Dashboard/services/dashboardService";
+import * as listingService from "../features/ManageListing/services/listingService";
+import * as partnerService from "../features/ManagePartners/services/partnerService";
+import * as bannerService from "../features/ManagePomoBanners/services/homeBannerService";
+import * as reviewService from "../features/ManageReviews/services/reviewService";
 
 /**
  * NeedMet Admin API Unified Gateway.
@@ -23,23 +19,11 @@ export const adminApi = {
   // Listings Management
   ...listingService,
 
-  // Coupons Management
-  ...couponService,
-
-  // Cash Codes Management
-  ...cashCodeService,
-
-  // Subscription Plans & Services
-  ...planService,
-
-  // Orders & Purchases Management
-  ...orderService,
-
-  // Transactions & Payments Management
-  ...paymentService,
-
   // Partners Management
   ...partnerService,
+
+  // Banner Management
+  ...bannerService,
 
   // Review Moderation & Management
   ...reviewService,

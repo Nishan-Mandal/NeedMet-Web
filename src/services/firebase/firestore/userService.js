@@ -12,6 +12,30 @@ import {
 import { UserModel } from "../../../data/model/userModel";
 import { firestore } from "../../../firebase/firebaseConfig";
 
+const ADMIN_ROLES = new Set(["admin", "superadmin", "salesadmin"]);
+const STAFF_ROLES = new Set(["admin", "superadmin", "salesadmin", "sales", "staff"]);
+
+export const isAdminUser = (userData) => {
+  if (!userData) return false;
+  const role = String(userData.role || "").toLowerCase();
+  return ADMIN_ROLES.has(role) || userData.isAdmin === true;
+};
+
+export const isStaffUser = (userData) => {
+  if (!userData) return false;
+  const role = String(userData.role || "").toLowerCase();
+  return isAdminUser(userData) || STAFF_ROLES.has(role) || userData.isSalesAdmin === true;
+};
+
+export const getUserByUid = async (uid) => {
+  if (!uid) return null;
+  const docSnap = await getDoc(doc(firestore, "users", uid));
+  if (!docSnap.exists()) {
+    return null;
+  }
+  return UserModel.fromFirestore(docSnap);
+};
+
 export const getUserByPhone = async (phone) => {
   const q = query(
     collection(firestore, "users"),

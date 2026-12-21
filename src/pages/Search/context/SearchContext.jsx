@@ -91,6 +91,7 @@ export function SearchProvider({ children }) {
     queryKey: ["searchListings", activeQuery],
     queryFn: async () => {
       const listingHits = await AlgoliaService.searchListings(activeQuery, { hitsPerPage: 100 });
+      const queryID = listingHits.queryID || null;
       const ids = listingHits
         .map((item) => item.objectID?.toString())
         .filter(Boolean);
@@ -103,7 +104,15 @@ export function SearchProvider({ children }) {
         listingMap[listing.listingId] = listing;
       });
 
-      return ids.map((id) => listingMap[id]).filter(Boolean);
+      return ids.map((id, index) => {
+        const item = listingMap[id];
+        if (!item) return null;
+        return {
+          ...item,
+          _queryID: queryID,
+          _searchPosition: index + 1,
+        };
+      }).filter(Boolean);
     },
     enabled: !!activeQuery.trim(),
     staleTime: 5 * 60 * 1000,

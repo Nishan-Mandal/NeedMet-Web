@@ -1,3 +1,5 @@
+import { getVisitorId } from "../../utils/visitorIdentity";
+
 const APP_ID = import.meta.env.VITE_ALGOLIA_APP_ID;
 const API_KEY = import.meta.env.VITE_ALGOLIA_SEARCH_KEY;
 
@@ -57,6 +59,7 @@ export class AlgoliaService {
         body: JSON.stringify({
           query: trimmed,
           hitsPerPage,
+          userToken: getVisitorId(),
           attributesToRetrieve: [
             "title",
             "name",
@@ -115,11 +118,14 @@ export class AlgoliaService {
         body: JSON.stringify({
             query: trimmed,
             hitsPerPage,
+            clickAnalytics: true,
+            userToken: getVisitorId(),
         }),
     });
     
     const data = await response.json();
     const hits = data.hits || [];
+    hits.queryID = data.queryID || null;
 
     if (searchCache.size >= MAX_SEARCH_CACHE) {
       const firstKey = searchCache.keys().next().value;
