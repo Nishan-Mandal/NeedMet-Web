@@ -1,7 +1,11 @@
-import React from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/authContext.jsx";
 import bgImage from "../../assets/standee-template.png";
 import companyLogo from "../../assets/companyLogo.png";
+import { cleanAddress } from "../../utils/address.utils.js";
+
+const BASE_LOCATION_FONT_SIZE = 11;
+const MIN_LOCATION_FONT_SIZE = 4;
 
 export default function SriSaiPoster({ listing = {}, qrImage }) {
   const { userLoggedIn = false } = useAuth() || {};
@@ -21,7 +25,68 @@ export default function SriSaiPoster({ listing = {}, qrImage }) {
       : "text-[32px]";
 
   const ownerName = listing?.ownerName || listing?.owner || "Authorized Partner";
-  const location = listing?.city || listing?.address || "Available On Location";
+  const location = cleanAddress(
+    listing?.city || listing?.address,
+    "Available On Location"
+  );
+
+  const locationContainerRef = useRef(null);
+  const locationTextRef = useRef(null);
+  const [locationFontSize, setLocationFontSize] = useState(BASE_LOCATION_FONT_SIZE);
+
+  useLayoutEffect(() => {
+    let cancelled = false;
+
+    const fitLocationText = () => {
+      const containerEl = locationContainerRef.current;
+      const textEl = locationTextRef.current;
+      if (!containerEl || !textEl) return;
+
+      const availableWidth = containerEl.clientWidth;
+      if (!availableWidth) return;
+
+      textEl.style.fontSize = `${BASE_LOCATION_FONT_SIZE}px`;
+      let nextSize = BASE_LOCATION_FONT_SIZE;
+
+      if (textEl.scrollWidth > availableWidth) {
+        const ratio = availableWidth / textEl.scrollWidth;
+        nextSize = Math.max(
+          MIN_LOCATION_FONT_SIZE,
+          Math.floor(BASE_LOCATION_FONT_SIZE * ratio * 10) / 10
+        );
+        textEl.style.fontSize = `${nextSize}px`;
+
+        let guard = 0;
+        while (
+          textEl.scrollWidth > availableWidth &&
+          nextSize > MIN_LOCATION_FONT_SIZE &&
+          guard < 24
+        ) {
+          nextSize = Math.max(
+            MIN_LOCATION_FONT_SIZE,
+            Math.round((nextSize - 0.25) * 100) / 100
+          );
+          textEl.style.fontSize = `${nextSize}px`;
+          guard += 1;
+        }
+      }
+
+      if (!cancelled) {
+        setLocationFontSize(nextSize);
+      }
+    };
+
+    fitLocationText();
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) fitLocationText();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location]);
 
   return (
     <div className="relative w-[768px] h-[1152px] bg-white inline-block font-sans select-none overflow-hidden">
@@ -97,10 +162,17 @@ export default function SriSaiPoster({ listing = {}, qrImage }) {
 
         {/* CONTACT BAR: LOCATION (VERTICALLY CENTERED WITH ICON) */}
         <div
-          className="absolute top-[78.85%] left-[65.5%] -translate-y-1/2 w-[14%] h-[28px] flex items-center leading-none text-[11px] font-extrabold text-[#0d0d0d] truncate"
+          ref={locationContainerRef}
+          className="absolute top-[78.85%] left-[65.5%] -translate-y-1/2 w-[14%] h-[28px] flex items-center overflow-hidden"
           title={location}
         >
-          {location}
+          <span
+            ref={locationTextRef}
+            className="whitespace-nowrap leading-none font-extrabold text-[#0d0d0d]"
+            style={{ fontSize: `${locationFontSize}px` }}
+          >
+            {location}
+          </span>
         </div>
       </div>
     </div>
