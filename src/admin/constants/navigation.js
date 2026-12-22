@@ -1,20 +1,15 @@
 import {
   LayoutDashboard,
+  BarChart3,
+  Eye,
+  PhoneCall,
   Store,
   ListFilter,
   PlusCircle,
-  Tag,
-  Coins,
-  Package,
-  ReceiptText,
-  TicketPercent,
   Images,
-  Sparkles,
-  Layers,
   Handshake,
   MessageSquareQuote,
-  ShoppingBag,
-  CreditCard,
+  Users,
 } from "lucide-react";
 
 /**
@@ -26,7 +21,28 @@ export const navTree = [
     to: "/admin/dashboard",
     label: "Dashboard",
     icon: LayoutDashboard,
-    description: "Overview & Analytics",
+    description: "Overview & Operations",
+  },
+  {
+    type: "group",
+    id: "analytics",
+    label: "Analytics & Insights",
+    icon: BarChart3,
+    description: "Viewer telemetry & listing leads",
+    children: [
+      {
+        to: "/admin/analytics/viewers",
+        label: "Viewer Analytics",
+        icon: Eye,
+        description: "Views, search & traffic trends",
+      },
+      {
+        to: "/admin/analytics/leads",
+        label: "Listing Leads",
+        icon: PhoneCall,
+        description: "Conversions, calls & lead sources",
+      },
+    ],
   },
   {
     type: "group",
@@ -50,79 +66,11 @@ export const navTree = [
     ],
   },
   {
-    type: "group",
-    id: "offers",
-    label: "Offers & Plans",
-    icon: TicketPercent,
-    description: "Coupons, Cash Codes & Plans",
-    children: [
-      {
-        to: "/admin/cash-codes",
-        label: "Cash Codes",
-        icon: Coins,
-        description: "Redemption & audits",
-      },
-      {
-        to: "/admin/coupons",
-        label: "Coupons",
-        icon: Tag,
-        description: "Discounts & usage limits",
-      },
-      {
-        to: "/admin/plans",
-        label: "Plans",
-        icon: Package,
-        description: "Subscriptions & tiers",
-      },
-    ],
-  },
-  {
-    type: "group",
-    id: "ordersAndTransactions",
-    label: "Orders & Transactions",
-    icon: ReceiptText,
-    description: "Purchases and payments ledger",
-    children: [
-      {
-        to: "/admin/orders",
-        label: "Orders",
-        icon: ShoppingBag,
-        description: "Customer purchase ledger & plans",
-      },
-      {
-        to: "/admin/transactions",
-        label: "Transactions",
-        icon: CreditCard,
-        description: "Payment gateway logs & settlements",
-      },
-    ],
-  },
-  {
-    type: "group",
-    id: "promoBanner",
-    label: "Promo & Banner",
+    type: "link",
+    to: "/admin/home-banners",
+    label: "Home Banners",
     icon: Images,
-    description: "Promo banners, home dividers & posters",
-    children: [
-      {
-        to: "/admin/banners",
-        label: "Promo Banners",
-        icon: Sparkles,
-        description: "Promotional hero & section banners",
-      },
-      {
-        to: "/admin/home-banners",
-        label: "Home Banners",
-        icon: Images,
-        description: "Category showcase banners",
-      },
-      {
-        to: "/admin/posters",
-        label: "Posters",
-        icon: Layers,
-        description: "Spotlight promotional posters",
-      },
-    ],
+    description: "Homepage showcase & divider banners",
   },
   {
     type: "link",
@@ -130,6 +78,13 @@ export const navTree = [
     label: "Partner Management",
     icon: Handshake,
     description: "Homepage brand partner marquee",
+  },
+  {
+    type: "link",
+    to: "/admin/team",
+    label: "Team Members",
+    icon: Users,
+    description: "Homepage team showcase",
   },
   {
     type: "link",

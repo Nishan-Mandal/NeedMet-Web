@@ -13,7 +13,7 @@ export default function Header() {
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  const { userLoggedIn, userData, logout, currentUser } = useAuth();
+  const { userLoggedIn, userData, isAdmin, logout, currentUser } = useAuth();
 
   const location = useLocation();
   const isSearchPage = location.pathname === '/search';
@@ -104,7 +104,7 @@ export default function Header() {
               >
                 Add Business
               </NavLink>
-              {userLoggedIn && userData?.role === "admin" && (
+              {userLoggedIn && isAdmin && (
                 <NavLink
                   to="/admin/dashboard"
                   className={({ isActive }) =>
@@ -261,7 +261,7 @@ export default function Header() {
             </button>
           )}
 
-          {userLoggedIn && userData?.role === "admin" && (
+          {userLoggedIn && isAdmin && (
             <button
               onClick={() => { navigate("/admin/dashboard"); setShowMenu(false); }}
               className="w-[calc(100%-16px)] mx-2 my-0.5 flex items-center gap-2.5 px-3 py-2.5 rounded-[9px] text-[0.875rem] font-medium text-text-secondary hover:text-primary hover:bg-primary-surface transition-colors cursor-pointer text-left"

@@ -1,0 +1,164 @@
+import React from "react";
+import { Compass, Smartphone, MapPin } from "lucide-react";
+import { formatNumber } from "../utils/analyticsFormatters";
+import DonutPieChart from "../components/DonutPieChart";
+import TimeRangePills from "../components/TimeRangePills";
+
+export default function TrafficOverviewSection({
+  traffic = {},
+  timeRange,
+  onTimeRangeChange,
+}) {
+  const sources = traffic.sources || [];
+  const devices = traffic.devices || [];
+  const geography = traffic.geography || [];
+
+  // Format data for DonutPieChart components
+  const trafficChartData = sources.map((s) => ({
+    label: s.name,
+    value: s.count,
+    percentage: s.percentage,
+    color: s.color,
+  }));
+
+  const devicePalette = ["#0f5c3e", "#2563eb", "#d97706"];
+  const deviceChartData = devices.map((d, idx) => ({
+    label: d.type,
+    value: d.count,
+    percentage: d.percentage,
+    color: devicePalette[idx % devicePalette.length],
+  }));
+
+  const geoPalette = ["#0f5c3e", "#16a34a", "#2563eb", "#d97706", "#7c3aed"];
+  const geoChartData = geography.map((g, idx) => ({
+    label: g.city,
+    value: g.count,
+    percentage: g.percentage,
+    color: geoPalette[idx % geoPalette.length],
+  }));
+
+  const totalSessions = sources.reduce((acc, s) => acc + (s.count || 0), 0);
+  const totalDeviceVisits = devices.reduce((acc, d) => acc + (d.count || 0), 0);
+  const totalGeoVisits = geography.reduce((acc, g) => acc + (g.count || 0), 0);
+
+  return (
+    <div className="space-y-4">
+      {onTimeRangeChange && (
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 m-0">
+              Audience & Traffic Acquisition
+            </h3>
+            <p className="text-xs text-slate-500 m-0">
+              Channel sources, device profiles, and regional clusters
+            </p>
+          </div>
+          <TimeRangePills value={timeRange} onChange={onTimeRangeChange} size="sm" />
+        </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* 1. Traffic Sources Donut */}
+      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div>
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+              <Compass size={16} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 m-0">
+                Traffic Acquisition
+              </h3>
+              <p className="text-xs text-slate-500 m-0">
+                Channel channels via GA4
+              </p>
+            </div>
+          </div>
+
+          <DonutPieChart
+            data={trafficChartData}
+            size={180}
+            strokeWidth={26}
+            centerLabel="Traffic"
+            centerValue={totalSessions > 0 ? formatNumber(totalSessions) : undefined}
+            centerSubtext="Total Sessions"
+            legendLayout="list"
+          />
+        </div>
+
+        <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4 flex items-center justify-between">
+          <span>GA4: Default Channel Grouping</span>
+          <span className="font-semibold text-slate-600">{sources.length} Channels</span>
+        </div>
+      </div>
+
+      {/* 2. Device Breakdown Donut */}
+      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div>
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
+            <div className="p-2 rounded-xl bg-violet-50 text-violet-600">
+              <Smartphone size={16} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 m-0">
+                Device Distribution
+              </h3>
+              <p className="text-xs text-slate-500 m-0">
+                Hardware technology profile
+              </p>
+            </div>
+          </div>
+
+          <DonutPieChart
+            data={deviceChartData}
+            size={180}
+            strokeWidth={26}
+            centerLabel="Devices"
+            centerValue={totalDeviceVisits > 0 ? formatNumber(totalDeviceVisits) : undefined}
+            centerSubtext="Total Visits"
+            legendLayout="list"
+          />
+        </div>
+
+        <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4 flex items-center justify-between">
+          <span>GA4: deviceCategory</span>
+          <span className="font-semibold text-slate-600">{devices.length} Profiles</span>
+        </div>
+      </div>
+
+      {/* 3. Geographic Distribution Donut */}
+      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div>
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
+            <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+              <MapPin size={16} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 m-0">
+                Visitor Geography
+              </h3>
+              <p className="text-xs text-slate-500 m-0">
+                Top regional clusters
+              </p>
+            </div>
+          </div>
+
+          <DonutPieChart
+            data={geoChartData}
+            size={180}
+            strokeWidth={26}
+            centerLabel="Regions"
+            centerValue={totalGeoVisits > 0 ? formatNumber(totalGeoVisits) : undefined}
+            centerSubtext="Local Clusters"
+            legendLayout="list"
+          />
+        </div>
+
+        <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4 flex items-center justify-between">
+          <span>GA4: City & Region</span>
+          <span className="font-semibold text-slate-600">{geography.length} Regions</span>
+        </div>
+      </div>
+      </div>
+    </div>
+  );
+}

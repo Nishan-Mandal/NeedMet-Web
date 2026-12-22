@@ -927,24 +927,42 @@
 }
 
 /* ==========================================================================
-   Brand & Partner Marquee Animation
+   Brand & Partner + Team Marquee Animations
    ========================================================================== */
 @keyframes brand-marquee {
   0% {
-    transform: translateX(0%);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 .animate-brand-marquee {
   display: flex;
   width: max-content;
-  animation: brand-marquee 32s linear infinite;
+  will-change: transform;
+  animation: brand-marquee 30s linear infinite;
 }
 
-.animate-brand-marquee:hover {
+.animate-team-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: brand-marquee 38s linear infinite;
+}
+
+.animate-brand-marquee:hover,
+.animate-brand-marquee:focus-within,
+.animate-team-marquee:hover,
+.animate-team-marquee:focus-within {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-brand-marquee,
+  .animate-team-marquee {
+    animation: none;
+  }
 }
 

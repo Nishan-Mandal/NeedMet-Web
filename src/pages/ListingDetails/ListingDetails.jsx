@@ -38,6 +38,7 @@ import { useAuth } from '../../contexts/authContext.jsx';
 import { buildListingPreviewFromFormData } from '../../services/firebase/listing/listingPreviewBuilder.js';
 import { createListingPipeline } from '../../services/firebase/listing/listingPipeline.js';
 import { useToast } from '../../contexts/toastContext';
+import { trackListingView } from '../../services/analytics/tracker.js';
 
 function ListingDetails() {
   const location = useLocation();
@@ -47,7 +48,7 @@ function ListingDetails() {
   const [uploadProgress, setUploadProgress] = useState('');
 
   const { showToast } = useToast();
-  const { userLoggedIn = false } = useAuth() || {};
+  const { currentUser, userData, userLoggedIn = false } = useAuth() || {};
   const { draftFormData, clearDraftFormData } = useListingDraft();
 
   const isPreviewPage = location.pathname === '/contribute/listing/preview';
@@ -88,6 +89,13 @@ function ListingDetails() {
   });
 
   const listing = isPreviewPage ? previewListing : (fetchedListing || verifiedStateListing);
+
+  // ── Analytics ────────────────────────────────────────────────
+  useEffect(() => {
+    if (!isPreviewPage && listing && listing.listingId && listing.listingId !== 'preview-listing') {
+      trackListingView(listing, currentUser, userData);
+    }
+  }, [isPreviewPage, listing?.listingId, currentUser?.uid]);
 
   // ── SEO ─────────────────────────────────────────────────────
   const cleanListingSlug = listing && listing.listingId !== 'preview-listing' ? generateSlug(listing.name) : routeSlug || '';

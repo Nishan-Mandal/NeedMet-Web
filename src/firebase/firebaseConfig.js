@@ -7,6 +7,7 @@ import {
 } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getAuth } from "firebase/auth";
+import { getAnalytics, isSupported } from "firebase/analytics";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_API_KEY,
@@ -22,6 +23,22 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+
+// Initialize Analytics conditionally with graceful dev fallback
+let analytics = null;
+let analyticsReady = null;
+if (typeof window !== "undefined" && firebaseConfig.measurementId) {
+  analyticsReady = isSupported()
+    .then((supported) => {
+      if (supported) {
+        analytics = getAnalytics(app);
+      }
+      return analytics;
+    })
+    .catch(() => null);
+}
+
+export { analytics, analyticsReady };
 
 // Initialize Firestore with IndexedDB Multi-Tab Offline Persistence
 let firestoreInstance;

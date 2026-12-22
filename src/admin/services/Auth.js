@@ -1,30 +1,26 @@
 import { auth } from "../../firebase/firebaseConfig";
-import { apiRequest, isApiConfigured } from "./apiClient";
+import { getUserByUid, isAdminUser } from "../../services/firebase/firestore/userService";
 
 /**
- * Verify cryptographic admin session with backend or local Firebase auth state.
+ * Verify admin session directly from Firebase Auth + Firestore `users/{uid}`.
  */
 export const verifyAdminSession = async () => {
-  if (isApiConfigured) {
-    try {
-      return await apiRequest("/auth/me", { method: "GET" });
-    } catch (err) {
-      if (err.status !== 404) throw err;
-    }
-  }
-
-  // Local Firebase auth fallback
   const user = auth.currentUser;
   if (!user) {
     throw new Error("No active authenticated session. Please sign in.");
+  }
+
+  const userData = await getUserByUid(user.uid);
+  if (!isAdminUser(userData)) {
+    throw new Error("Forbidden: Admin privileges required.");
   }
 
   return {
     success: true,
     user: {
       uid: user.uid,
-      email: user.email,
-      role: "admin",
+      phone: userData.phone || user.phoneNumber || null,
+      role: userData.role || "admin",
     },
   };
 };

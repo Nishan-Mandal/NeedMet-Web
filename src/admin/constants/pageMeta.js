@@ -1,18 +1,14 @@
 import {
   LayoutDashboard,
+  BarChart3,
+  Eye,
+  PhoneCall,
   Store,
   PlusCircle,
-  Tag,
-  Coins,
-  Package,
-  ReceiptText,
   Images,
-  Sparkles,
-  Layers,
   Handshake,
   MessageSquareQuote,
-  ShoppingBag,
-  CreditCard,
+  Users,
 } from "lucide-react";
 
 /**
@@ -29,6 +25,21 @@ export const PAGE_META = {
     description: "Platform overview, metrics and real-time activity",
     icon: LayoutDashboard,
   },
+  "/admin/analytics": {
+    title: "Analytics & Insights",
+    description: "Viewer behavior, search telemetry, and listing lead performance",
+    icon: BarChart3,
+  },
+  "/admin/analytics/viewers": {
+    title: "Viewer Analytics",
+    description: "Listing views, search discovery, traffic sources, and visitor behavior",
+    icon: Eye,
+  },
+  "/admin/analytics/leads": {
+    title: "Listing Leads",
+    description: "Outbound leads, conversion rates, channel sources, and listing performance",
+    icon: PhoneCall,
+  },
   "/admin/listings": {
     title: "Manage Listings",
     description: "Audit merchant records, moderate content, and verify business claims.",
@@ -44,45 +55,15 @@ export const PAGE_META = {
     description: "Securely provision and verify a merchant profile directly from the admin console.",
     icon: PlusCircle,
   },
-  "/admin/coupons": {
-    title: "Coupon Management",
-    description: "Configure promotional discount codes, validity periods, and usage limits.",
-    icon: Tag,
-  },
-  "/admin/cash-codes": {
-    title: "Cash Codes Management",
-    description: "Issue cryptographically secure store credit codes with immutable audit records.",
-    icon: Coins,
-  },
-  "/admin/plans": {
-    title: "Subscription Plans",
-    description: "Configure tiers, pricing, and feature quotas.",
-    icon: Package,
-  },
-  "/admin/orders": {
-    title: "Orders & Purchases",
-    description: "Customer plan purchase ledger, subscriptions, and fulfillment records.",
-    icon: ShoppingBag,
-  },
-  "/admin/transactions": {
-    title: "Transactions & Payments",
-    description: "Payment gateway logs, settlements, refunds, and transaction audit trails.",
-    icon: CreditCard,
-  },
-  "/admin/banners": {
-    title: "Promo & Banner Management",
-    description: "Configure promotional hero graphics, viewport assets, and redirect routing.",
-    icon: Sparkles,
-  },
   "/admin/home-banners": {
-    title: "Promo & Banner Management",
-    description: "Manage homepage category divider banners and display priorities.",
+    title: "Home Banners",
+    description: "Manage responsive banners displayed across the homepage.",
     icon: Images,
   },
-  "/admin/posters": {
-    title: "Promo & Banner Management",
-    description: "Configure spotlight posters and vertical marketing displays.",
-    icon: Layers,
+  "/admin/banners": {
+    title: "Home Banners",
+    description: "Manage responsive banners displayed across the homepage.",
+    icon: Images,
   },
   "/admin/partners": {
     title: "Partner Management",
@@ -93,6 +74,11 @@ export const PAGE_META = {
     title: "Partner Management",
     description: "Manage homepage brand partners and preview the interactive marquee.",
     icon: Handshake,
+  },
+  "/admin/team": {
+    title: "Team Management",
+    description: "Manage team member photos, names, and designations shown on the homepage.",
+    icon: Users,
   },
   "/admin/reviews": {
     title: "Reviews & Feedback",
