@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import AdminSidebar from "./Sections/AdminSidebar";
 import AdminNavbar from "./Sections/AdminNavbar";
 import AdminDrawer from "./Sections/AdminDrawer";
+import { PAGE_META, DEFAULT_PAGE_META } from "../constants/pageMeta";
 
 /**
  * Admin Root Layout Shell
@@ -18,11 +19,16 @@ export default function AdminLayout({ children }) {
   const [openGroups, setOpenGroups] = useState({});
 
   // Ensure relevant group is opened only if user navigates to a child route
+  // and keep document.title synced with the active admin view
   useEffect(() => {
     const path = location.pathname;
     if (path.startsWith("/admin/listings") || path === "/admin/all_listings") {
       setOpenGroups((prev) => ({ ...prev, listings: true }));
     }
+    const meta =
+      PAGE_META[path] ||
+      (path.includes("/edit") ? { title: "Edit Listing" } : DEFAULT_PAGE_META);
+    document.title = `${meta.title} | NeedMet Admin`;
   }, [location.pathname]);
 
   const toggleGroup = (groupId) => {

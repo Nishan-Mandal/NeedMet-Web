@@ -222,58 +222,64 @@ export default function SearchFilterSidebar() {
       </div>
 
       {/* 5. Operational Status */}
-      <div className="space-y-3 pt-3 border-t border-gray-100">
-        <label className="font-primary text-[11px] text-gray-500 font-bold uppercase tracking-wider block">
+      <div className="space-y-2.5 pt-3 pb-2 border-t border-gray-100">
+        <label className="font-primary text-[11px] text-gray-600 font-bold uppercase tracking-wider block">
           Operational Status
         </label>
-        <div className="space-y-2 text-[13px]">
-          <label className="flex items-center justify-between cursor-pointer py-1 px-1.5 rounded-lg hover:bg-gray-50">
-            <span className="text-gray-800 font-medium">Open Now Only</span>
-            <div className="flex items-center gap-1.5">
-              {statusCounts.openCount > 0 && (
-                <span className="text-[11px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full">
-                  {statusCounts.openCount}
-                </span>
-              )}
+        <div className="space-y-1.5 text-[13px]">
+          <label className="flex items-center justify-between cursor-pointer group select-none py-1 px-1.5 rounded-lg hover:bg-gray-50 transition-colors">
+            <div className="flex items-center gap-2 min-w-0">
               <input
                 type="checkbox"
                 checked={openNowOnly}
                 onChange={(e) => setOpenNowOnly(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0f5c3e] focus:ring-0 accent-[#0f5c3e] cursor-pointer"
+                className="w-4 h-4 rounded text-[#0f5c3e] focus:ring-0 accent-[#0f5c3e] cursor-pointer shrink-0"
               />
+              <span className={openNowOnly ? "font-bold text-[#0f5c3e]" : "text-gray-800 font-medium"}>
+                Open Now Only
+              </span>
             </div>
+            {statusCounts.openCount > 0 && (
+              <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+                {statusCounts.openCount}
+              </span>
+            )}
           </label>
-          <label className="flex items-center justify-between cursor-pointer py-1 px-1.5 rounded-lg hover:bg-gray-50">
-            <span className="text-gray-800 font-medium">Verified Only</span>
-            <div className="flex items-center gap-1.5">
-              {statusCounts.verifiedCount > 0 && (
-                <span className="text-[11px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full">
-                  {statusCounts.verifiedCount}
-                </span>
-              )}
+          <label className="flex items-center justify-between cursor-pointer group select-none py-1 px-1.5 rounded-lg hover:bg-gray-50 transition-colors">
+            <div className="flex items-center gap-2 min-w-0">
               <input
                 type="checkbox"
                 checked={verifiedOnly}
                 onChange={(e) => setVerifiedOnly(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0f5c3e] focus:ring-0 accent-[#0f5c3e] cursor-pointer"
+                className="w-4 h-4 rounded text-[#0f5c3e] focus:ring-0 accent-[#0f5c3e] cursor-pointer shrink-0"
               />
+              <span className={verifiedOnly ? "font-bold text-[#0f5c3e]" : "text-gray-800 font-medium"}>
+                Verified Only
+              </span>
             </div>
+            {statusCounts.verifiedCount > 0 && (
+              <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+                {statusCounts.verifiedCount}
+              </span>
+            )}
           </label>
-          <label className="flex items-center justify-between cursor-pointer py-1 px-1.5 rounded-lg hover:bg-gray-50">
-            <span className="text-gray-800 font-medium">Claimed / Official</span>
-            <div className="flex items-center gap-1.5">
-              {statusCounts.claimedCount > 0 && (
-                <span className="text-[11px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full">
-                  {statusCounts.claimedCount}
-                </span>
-              )}
+          <label className="flex items-center justify-between cursor-pointer group select-none py-1 px-1.5 rounded-lg hover:bg-gray-50 transition-colors">
+            <div className="flex items-center gap-2 min-w-0">
               <input
                 type="checkbox"
                 checked={claimedOnly}
                 onChange={(e) => setClaimedOnly(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0f5c3e] focus:ring-0 accent-[#0f5c3e] cursor-pointer"
+                className="w-4 h-4 rounded text-[#0f5c3e] focus:ring-0 accent-[#0f5c3e] cursor-pointer shrink-0"
               />
+              <span className={claimedOnly ? "font-bold text-[#0f5c3e]" : "text-gray-800 font-medium"}>
+                Claimed / Official
+              </span>
             </div>
+            {statusCounts.claimedCount > 0 && (
+              <span className="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">
+                {statusCounts.claimedCount}
+              </span>
+            )}
           </label>
         </div>
       </div>

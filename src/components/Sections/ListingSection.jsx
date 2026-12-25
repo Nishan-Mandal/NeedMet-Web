@@ -3,7 +3,8 @@ import NoDataImg from "../../assets/no_data.png";
 import SystemState, { InlineNoListingsFound } from "../SystemState.jsx";
 import SpotlightListingCard from "../SpotlightListingCard.jsx";
 
-function HeaderWithSeeAll({ title, subTitle = "", see_all_navigate }) {
+function HeaderWithSeeAll({ title, subTitle = "", see_all_navigate, headingAs = "h2" }) {
+  const HeadingTag = headingAs;
   return (
     <div className="flex items-center justify-between gap-4 mb-4 max-[576px]:mb-3">
       <div className="flex flex-col">
@@ -12,14 +13,14 @@ function HeaderWithSeeAll({ title, subTitle = "", see_all_navigate }) {
             {subTitle}
           </span>
         )}
-        <h2 className="font-heading font-bold text-text-accent tracking-[-0.02em] leading-[1.15] text-[clamp(1.5rem,3vw,2.2rem)] max-[1024px]:text-[1.3rem] max-[768px]:text-[1.2rem] max-[576px]:text-[1.1rem] m-0">
+        <HeadingTag className="font-heading font-bold text-text-accent tracking-[-0.02em] leading-[1.15] text-[clamp(1.5rem,3vw,2.2rem)] max-[1024px]:text-[1.3rem] max-[768px]:text-[1.2rem] max-[576px]:text-[1.1rem] m-0">
           {title}
-        </h2>
+        </HeadingTag>
       </div>
       <Link
         to={see_all_navigate}
         state={{ title }}
-        className="font-primary text-base max-[576px]:text-[0.85rem] text-primary-light hover:text-primary hover:underline cursor-pointer font-medium whitespace-nowrap no-underline shrink-0"
+        className="font-primary text-base max-[576px]:text-[0.85rem] text-primary hover:text-primary-dark hover:underline cursor-pointer font-semibold whitespace-nowrap no-underline shrink-0"
       >
         See All
       </Link>
@@ -27,7 +28,8 @@ function HeaderWithSeeAll({ title, subTitle = "", see_all_navigate }) {
   );
 }
 
-function HeaderWithOutSeeAll({ title, subTitle }) {
+function HeaderWithOutSeeAll({ title, subTitle, headingAs = "h2" }) {
+  const HeadingTag = headingAs;
   return (
     <div className="flex items-center justify-between gap-4 mb-4 max-[576px]:mb-3 pb-4">
       <div className="flex flex-col">
@@ -36,9 +38,9 @@ function HeaderWithOutSeeAll({ title, subTitle }) {
             {subTitle}
           </span>
         )}
-        <h2 className="font-heading font-bold text-text-accent tracking-[-0.02em] leading-[1.15] text-[clamp(1.5rem,3vw,2.2rem)] max-[1024px]:text-[1.3rem] max-[768px]:text-[1.2rem] max-[576px]:text-[1.1rem] m-0">
+        <HeadingTag className="font-heading font-bold text-text-accent tracking-[-0.02em] leading-[1.15] text-[clamp(1.5rem,3vw,2.2rem)] max-[1024px]:text-[1.3rem] max-[768px]:text-[1.2rem] max-[576px]:text-[1.1rem] m-0">
           {title}
-        </h2>
+        </HeadingTag>
       </div>
     </div>
   );
@@ -52,6 +54,7 @@ export default function ListingSection({
   see_all_navigate,
   bgColor,
   CardComponent = SpotlightListingCard,
+  headingAs = "h2",
 }) {
   const location = useLocation();
   const isListingPage = location.pathname.includes('/listings');
@@ -68,9 +71,10 @@ export default function ListingSection({
           title={title}
           subTitle={subTitle}
           see_all_navigate={see_all_navigate}
+          headingAs={headingAs}
         />
       ) : (
-        <HeaderWithOutSeeAll title={title} subTitle={subTitle} />
+        <HeaderWithOutSeeAll title={title} subTitle={subTitle} headingAs={headingAs} />
       )}
 
       {/* Cards Grid */}
@@ -92,8 +96,8 @@ export default function ListingSection({
         <div
           className={
             CardComponent === SpotlightListingCard
-              ? "grid grid-cols-2 min-[480px]:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6 w-full"
-              : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 w-full"
+              ? "grid grid-cols-2 min-[480px]:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 items-stretch gap-3.5 sm:gap-5 lg:gap-6 w-full"
+              : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-stretch gap-4 sm:gap-6 w-full"
           }
         >
           {verifiedListings.map((listing) => (

@@ -58,9 +58,9 @@ const TestimonialCard = ({
         </div>
 
         <div className="testimonial-user-info flex flex-col gap-0.5 min-w-0">
-          <h4 className="testimonial-user-name m-0 font-primary font-bold text-[var(--text)] text-[14px] lg:text-[15px] truncate max-w-[170px] sm:max-w-[200px]">
+          <p className="testimonial-user-name m-0 font-primary font-bold text-[var(--text)] text-[14px] lg:text-[15px] truncate max-w-[170px] sm:max-w-[200px]">
             {name}
-          </h4>
+          </p>
 
           {location && (
             <p className="testimonial-user-role m-0 font-primary text-[var(--text-secondary)] text-[12px] lg:text-[13px] truncate max-w-[170px] sm:max-w-[200px]">

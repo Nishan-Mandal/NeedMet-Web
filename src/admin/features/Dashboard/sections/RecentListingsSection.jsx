@@ -34,7 +34,7 @@ export default function RecentListingsSection({ listings = [], loading = false }
                   <div className="text-sm font-semibold text-slate-800 truncate">
                     {item.name || "Untitled Listing"}
                   </div>
-                  <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                  <div className="text-xs text-slate-600 flex items-center gap-2 mt-0.5">
                     <span className="capitalize">{item.category || "General"}</span>
                     {item.phone && <span>• {item.phone}</span>}
                   </div>

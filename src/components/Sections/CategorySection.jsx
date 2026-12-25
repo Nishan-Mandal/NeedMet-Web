@@ -28,7 +28,7 @@ export default function CategorySection({ title, subTitle = "", fontSz, categori
             {showSeeAll && see_all_navigate && (
               <Link 
                 to={see_all_navigate} 
-                className="see-all font-primary font-medium text-[#0f766e] hover:underline whitespace-nowrap text-[0.85rem] sm:text-base no-underline cursor-pointer"
+                className="see-all font-primary font-semibold text-primary hover:underline whitespace-nowrap text-[0.85rem] sm:text-base no-underline cursor-pointer"
               >
                 See All ❯
               </Link>
@@ -39,7 +39,7 @@ export default function CategorySection({ title, subTitle = "", fontSz, categori
         {categoryList.length === 0 ? (
           <p className="pl-4 font-primary text-slate-500">No categories available.</p>
         ) : (
-          <div className="category-grid grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-3 sm:gap-4 md:gap-5 max-w-5xl">
+          <div className="category-grid grid grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3 sm:gap-4 md:gap-5 max-w-6xl">
             {categoryList.map((category, index) => (
               <CategoryCard
                 key={category.id || index}

@@ -112,7 +112,7 @@ export default function KpiCard({
           <div className="h-8 w-24 bg-slate-200 animate-pulse rounded-lg mt-1" />
         ) : (
           <div
-            className={`text-2xl sm:text-3xl font-extrabold font-display tracking-tight transition-colors ${computedValueColor}`}
+            className={`text-2xl sm:text-3xl font-extrabold font-heading tracking-tight transition-colors ${computedValueColor}`}
           >
             {value !== undefined && value !== null ? value : "—"}
           </div>

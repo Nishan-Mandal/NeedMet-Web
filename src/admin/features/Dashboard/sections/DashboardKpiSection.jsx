@@ -4,20 +4,20 @@ import KpiCard from "../../../Components/KpiCard";
 /**
  * KPI Metrics Section for Admin Dashboard
  */
-export default function DashboardKpiSection({ stats }) {
+export default function DashboardKpiSection({ stats, loading = false }) {
   const kpis = [
     {
       label: "Listings",
       value: stats?.listings?.total ?? "—",
-      subValue: `${stats?.listings?.verified ?? 0} verified`,
+      subValue: stats ? `${stats?.listings?.verified ?? 0} verified` : "Loading...",
       icon: Store,
       variant: "primary",
       link: "/admin/listings",
     },
     {
       label: "Partners",
-      value: stats?.partners?.total ?? 15,
-      subValue: `${stats?.partners?.active ?? 15} on homepage`,
+      value: stats?.partners?.total ?? "—",
+      subValue: stats ? `${stats?.partners?.active ?? 0} on homepage` : "Loading...",
       icon: Handshake,
       variant: "emerald",
       link: "/admin/partners",
@@ -51,6 +51,7 @@ export default function DashboardKpiSection({ stats }) {
           subtitle={kpi.subValue}
           icon={kpi.icon}
           variant={kpi.variant}
+          loading={loading}
         />
       ))}
     </div>

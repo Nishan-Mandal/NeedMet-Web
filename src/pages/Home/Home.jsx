@@ -187,7 +187,10 @@ function Home() {
 
         if (!listings || listings.length === 0) return null;
 
-        const bannerItem = activeBanners.length > 0 ? activeBanners[index % activeBanners.length] : null;
+        const bannerItem =
+          activeBanners.length > 1
+            ? activeBanners[(index + 1) % activeBanners.length]
+            : null;
 
         return (
           <Fragment key={category}>

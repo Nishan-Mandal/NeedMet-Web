@@ -44,13 +44,19 @@ export default function AnalyticsHeaderSection({
             </h1>
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                isLiveFeed
+                isLiveFeed || isLeads
                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                   : "bg-blue-50 text-blue-700 border border-blue-200"
               }`}
             >
               <Sparkles size={11} />
-              <span>{isLiveFeed ? "GA4 & Algolia Live" : "Awaiting Backend API"}</span>
+              <span>
+                {isLeads
+                  ? "Firestore Leads Live"
+                  : isLiveFeed
+                  ? "GA4 & Algolia Live"
+                  : "Awaiting Backend API"}
+              </span>
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 m-0">

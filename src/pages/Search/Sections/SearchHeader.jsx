@@ -10,7 +10,7 @@ export default function SearchHeader() {
   const activeQuery = searchParams.get("q") || "";
 
   const [query, setQuery] = useState(activeQuery);
-  const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(!activeQuery.trim());
+  const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false);
   const inputContainerRef = useRef(null);
 
   // Sync query when activeQuery in URL changes
@@ -150,6 +150,7 @@ export default function SearchHeader() {
                   }}
                   className="w-6 h-6 sm:w-7 sm:h-7 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors border-0 bg-transparent cursor-pointer flex items-center justify-center shrink-0"
                   title="Clear search"
+                  aria-label="Clear search"
                 >
                   <span className="material-symbols-outlined text-[17px] sm:text-[18px]">cancel</span>
                 </button>

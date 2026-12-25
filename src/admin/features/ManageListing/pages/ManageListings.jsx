@@ -83,7 +83,7 @@ export default function ManageListings() {
           setStatusFilter(val);
           setPage(1);
         }}
-        searchPlaceholder="Search listings by title, phone, category..."
+        searchPlaceholder="Search title, phone, category..."
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         onRefresh={loadListings}

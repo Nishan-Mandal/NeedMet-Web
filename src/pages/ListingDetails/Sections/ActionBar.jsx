@@ -167,11 +167,11 @@ export default function ActionBar({ listing = {} }) {
       <button
         type="button"
         onClick={handleHelp}
-        aria-label="Help on WhatsApp"
+        aria-label="WhatsApp Support"
         title="Need help? Chat on WhatsApp"
-        className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-full border border-border/80 bg-white sm:bg-gray-50 hover:bg-primary-surface hover:text-primary hover:border-primary/40 text-text flex items-center justify-center transition-all duration-150 active:scale-95 box-shadow cursor-pointer shrink-0"
+        className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-full border border-border/80 bg-white sm:bg-gray-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 text-text flex items-center justify-center transition-all duration-150 active:scale-95 box-shadow cursor-pointer shrink-0"
       >
-        <i className="fa-regular fa-circle-question text-[11px] sm:text-xs text-primary" />
+        <i className="fa-brands fa-whatsapp text-[13px] sm:text-sm text-primary" />
       </button>
 
       {/* QR Poster */}
@@ -276,7 +276,7 @@ export default function ActionBar({ listing = {} }) {
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackOutboundAction({ listing, actionType: "directions", targetValue: `${listing.geo.lat},${listing.geo.lng}` })}
-        aria-label="Get directions"
+        aria-label="Direction"
         title="Directions on Google Maps"
         className={`group flex h-8.5 sm:h-9 px-3.5 sm:px-4 items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-primary/25 bg-primary-surface text-primary hover:bg-primary hover:text-white transition-all duration-150 active:scale-95 box-shadow text-xs sm:text-sm font-bold no-underline ${
           isMobile ? "w-full" : "shrink-0"

@@ -58,13 +58,17 @@ export default function TeamSection({ members = [], bgColor = "" }) {
     return null;
   }
 
-  // Repeat items enough so seamless infinite moving track fills wide screens
-  let repeated = [...activeMembers];
-  while (repeated.length < 8) {
-    repeated = [...repeated, ...activeMembers];
-  }
-  const marqueeList = [...repeated, ...repeated];
   const fadeBg = bgColor || "#f7faf8";
+  const shouldMarquee = activeMembers.length > 1;
+
+  // Repeat items only when looping multiple members
+  let repeated = [...activeMembers];
+  if (shouldMarquee) {
+    while (repeated.length < 8) {
+      repeated = [...repeated, ...activeMembers];
+    }
+  }
+  const marqueeList = shouldMarquee ? [...repeated, ...repeated] : activeMembers;
 
   return (
     <section
@@ -82,35 +86,40 @@ export default function TeamSection({ members = [], bgColor = "" }) {
           </h2>
         </header>
 
-        {/* Moving Small Cards Marquee */}
-        <div className="relative w-full overflow-hidden py-2">
-          <div
-            className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-20 z-10"
-            style={{
-              background: `linear-gradient(to right, ${fadeBg}, transparent)`,
-            }}
-          />
-          <div
-            className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-20 z-10"
-            style={{
-              background: `linear-gradient(to left, ${fadeBg}, transparent)`,
-            }}
-          />
+        {shouldMarquee ? (
+          <div className="relative w-full overflow-hidden py-2">
+            <div
+              className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-20 z-10"
+              style={{
+                background: `linear-gradient(to right, ${fadeBg}, transparent)`,
+              }}
+            />
+            <div
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-20 z-10"
+              style={{
+                background: `linear-gradient(to left, ${fadeBg}, transparent)`,
+              }}
+            />
 
-          <div
-            className="animate-team-marquee gap-3.5 sm:gap-4 select-none"
-            style={{
-              animationDuration: `${Math.max(28, repeated.length * 4.5)}s`,
-            }}
-          >
-            {marqueeList.map((member, index) => (
-              <CompactTeamCard
-                key={`${member.id || member.name}-${index}`}
-                member={member}
-              />
-            ))}
+            <div
+              className="animate-team-marquee gap-3.5 sm:gap-4 select-none"
+              style={{
+                animationDuration: `${Math.max(28, repeated.length * 4.5)}s`,
+              }}
+            >
+              {marqueeList.map((member, index) => (
+                <CompactTeamCard
+                  key={`${member.id || member.name}-${index}`}
+                  member={member}
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex justify-center py-2">
+            <CompactTeamCard member={activeMembers[0]} />
+          </div>
+        )}
       </div>
     </section>
   );

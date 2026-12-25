@@ -248,7 +248,11 @@ export default function AdminSidebar({
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className="relative ml-5 pl-3.5 my-1 space-y-1">
+                  <div
+                    role="group"
+                    aria-label={item.label}
+                    className="relative ml-5 pl-3.5 my-1 space-y-1"
+                  >
                     {/* Vertical Connector Stem */}
                     <div
                       className="absolute left-[3px] top-1 bottom-2 w-px bg-slate-200 pointer-events-none"
