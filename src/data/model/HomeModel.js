@@ -131,14 +131,15 @@ class TeamMember {
         : json.active !== undefined
         ? json.active
         : true;
+    const parsedOrder = Number(json.order);
 
     return new TeamMember({
       id: json.id || "",
       name: json.name || "",
       designation: json.designation || json.role || "",
       photo: finalPhoto,
-      isActive,
-      order: typeof json.order === "number" ? json.order : 0,
+      isActive: isActive !== false,
+      order: Number.isFinite(parsedOrder) ? parsedOrder : 0,
       createdAt: json.createdAt || null,
       updatedAt: json.updatedAt || null,
     });
@@ -211,9 +212,12 @@ class Home {
 
       listings: (json.listings || []).map((e) => e || ""),
 
-      team: (json.team || []).map((e) =>
-        TeamMember.fromJson(e)
-      ),
+      team: (Array.isArray(json.team)
+        ? json.team
+        : json.team && typeof json.team === "object"
+        ? Object.values(json.team)
+        : []
+      ).map((e) => TeamMember.fromJson(e)),
 
       whatsappSupport: json.whatsappSupport || "",
     });

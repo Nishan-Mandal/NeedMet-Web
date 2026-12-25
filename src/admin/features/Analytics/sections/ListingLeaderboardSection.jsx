@@ -39,28 +39,28 @@ export default function ListingLeaderboardSection({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* 1. Outbound Action Cards (optional when rendered in ListingLeadsView) */}
       {showActionCards && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
           {leadBreakdown.map((lead, i) => {
             const Icon = getLeadIcon(lead.icon);
             return (
               <div
                 key={i}
-                className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center gap-3.5"
+                className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center gap-2.5 sm:gap-3.5"
               >
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0"
                   style={{ backgroundColor: `${lead.color}15`, color: lead.color }}
                 >
-                  <Icon size={18} />
+                  <Icon size={16} className="sm:w-[18px] sm:h-[18px]" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block truncate">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider block truncate">
                     {lead.action}
                   </span>
-                  <span className="text-lg font-bold font-heading text-slate-900">
+                  <span className="text-base sm:text-lg font-bold font-heading text-slate-900">
                     {formatNumber(lead.count)}
                   </span>
                 </div>
@@ -71,21 +71,21 @@ export default function ListingLeaderboardSection({
       )}
 
       {/* 2. Top Performing Listings vs. Low Engagement Listings */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Top Performers (2 cols) */}
-        <div className="lg:col-span-2 p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-2 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4 flex-wrap">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-                  <Award size={16} />
+            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-2 sm:mb-4 flex-wrap">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+                  <Award size={15} className="sm:w-4 sm:h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900 m-0">
                     Top Performing Directory Listings
                   </h3>
-                  <p className="text-xs text-slate-500 m-0">
-                    Ranked by lead generation & views (click a row for details)
+                  <p className="text-[11px] sm:text-xs text-slate-500 m-0">
+                    Ranked by lead generation & views
                   </p>
                 </div>
               </div>
@@ -98,7 +98,51 @@ export default function ListingLeaderboardSection({
               )}
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Flat List View */}
+            <div className="sm:hidden divide-y divide-slate-100">
+              {topPerformers.length === 0 ? (
+                <p className="py-6 text-center text-xs text-slate-400 m-0">
+                  No listing performance data available
+                </p>
+              ) : (
+                topPerformers.map((item, idx) => (
+                  <button
+                    key={item.id || idx}
+                    type="button"
+                    onClick={() => setActiveModalListing(item)}
+                    className="w-full text-left py-2.5 flex flex-col gap-1 active:bg-slate-50 transition cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900 m-0 text-xs truncate">
+                          {item.name}
+                        </p>
+                        <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">
+                          {item.category}
+                        </span>
+                      </div>
+                      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100/70 text-emerald-800 shrink-0">
+                        {formatPercent(item.conversionRate)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px] text-slate-600">
+                      <span>
+                        <strong className="text-slate-800">{formatNumber(item.views)}</strong> views
+                      </span>
+                      <span>
+                        <strong className="text-emerald-700">{formatNumber(item.calls)}</strong> calls
+                      </span>
+                      <span>
+                        <strong className="text-emerald-600">{formatNumber(item.whatsapp)}</strong> WA
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider">
@@ -153,35 +197,35 @@ export default function ListingLeaderboardSection({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4">
+          <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-2.5 sm:mt-4">
             High conversion indicates optimal profile completeness and user trust.
           </div>
         </div>
 
         {/* Low Engagement Listings (1 col) */}
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
-              <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-                <AlertTriangle size={16} />
+            <div className="flex items-center gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-2.5 sm:mb-4">
+              <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-amber-50 text-amber-600 shrink-0">
+                <AlertTriangle size={15} className="sm:w-4 sm:h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 m-0">
                   Optimization Candidates
                 </h3>
-                <p className="text-xs text-slate-500 m-0">
+                <p className="text-[11px] sm:text-xs text-slate-500 m-0">
                   Low view & inquiry records
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed mb-4">
-              These listings receive minimal traffic. Recommended actions: add higher quality photos, update operating hours, or verify ownership.
+            <p className="text-xs text-slate-600 leading-relaxed mb-2.5 sm:mb-4">
+              Minimal traffic listings. Add better photos, update hours, or verify ownership.
             </p>
 
-            <div className="space-y-3">
+            <div className="divide-y divide-slate-100 sm:divide-y-0 sm:space-y-3">
               {lowEngagementListings.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-400">
+                <div className="py-5 sm:py-6 text-center text-xs text-slate-400">
                   No low-engagement candidates detected
                 </div>
               ) : (
@@ -190,16 +234,16 @@ export default function ListingLeaderboardSection({
                     key={item.id || idx}
                     type="button"
                     onClick={() => setActiveModalListing(item)}
-                    className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60 transition cursor-pointer"
+                    className="w-full text-left py-2.5 sm:p-3 sm:rounded-xl bg-transparent sm:bg-slate-50 hover:bg-slate-50 sm:hover:bg-slate-100/80 border-0 sm:border sm:border-slate-200/60 transition cursor-pointer"
                   >
-                    <p className="text-xs font-bold text-slate-800 m-0">
+                    <p className="text-xs font-bold text-slate-800 m-0 truncate">
                       {item.name}
                     </p>
-                    <div className="flex items-center justify-between mt-1 text-[11px]">
-                      <span className="text-slate-400 font-medium">
+                    <div className="flex items-center justify-between gap-2 mt-0.5 sm:mt-1 text-[11px]">
+                      <span className="text-slate-400 font-medium truncate">
                         {item.category}
                       </span>
-                      <span className="text-slate-600 font-semibold">
+                      <span className="text-slate-600 font-semibold shrink-0">
                         {item.views} views · {item.calls + item.whatsapp} leads
                       </span>
                     </div>
@@ -209,7 +253,7 @@ export default function ListingLeaderboardSection({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4">
+          <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-2.5 sm:mt-4">
             Identified via GA4 view_item event filtering
           </div>
         </div>

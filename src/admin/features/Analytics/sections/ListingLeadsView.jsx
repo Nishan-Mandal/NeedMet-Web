@@ -30,6 +30,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import KpiCard from "../../../Components/KpiCard";
+import MobileCardCarousel from "../components/MobileCardCarousel";
 import TimeRangePills from "../components/TimeRangePills";
 import {
   getRecentVisits,
@@ -356,19 +357,23 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {visitsError && (
-        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 text-xs">
-          <AlertCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-bold text-sm m-0">Failed to load Listing Leads from Firestore</p>
+        <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-2.5 sm:gap-3 text-xs">
+          <AlertCircle size={16} className="shrink-0 text-red-600 mt-0.5 sm:w-[18px] sm:h-[18px]" />
+          <div className="space-y-1 min-w-0">
+            <p className="font-bold text-xs sm:text-sm m-0">Failed to load Listing Leads from Firestore</p>
             <p className="font-mono break-words m-0">{visitsError.message}</p>
           </div>
         </div>
       )}
 
-      {/* 1. Summary KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 1. Summary KPIs (single-card swipeable carousel on mobile) */}
+      <MobileCardCarousel
+        breakpoint="sm"
+        desktopGridClassName="sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-4"
+        ariaLabel="Listing leads summary metrics"
+      >
         <KpiCard
           title="Total Visitor Leads"
           value={summaryStats.totalRecords}
@@ -376,6 +381,7 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
           variant="primary"
           badgeText={`${summaryStats.withLeadActions} high-intent`}
           subtitle="Filtered visitor records"
+          compactMobile
         />
 
         <KpiCard
@@ -384,6 +390,7 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
           icon={UserCheck}
           variant="emerald"
           subtitle="Distinct users & guest tokens"
+          compactMobile
         />
 
         <KpiCard
@@ -392,6 +399,7 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
           icon={Store}
           variant="amber"
           subtitle="Businesses with visitor records"
+          compactMobile
         />
 
         <KpiCard
@@ -400,22 +408,23 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
           icon={Phone}
           variant="teal"
           subtitle="Records with phone numbers"
+          compactMobile
         />
-      </div>
+      </MobileCardCarousel>
 
       {/* 2. Controls, Filters & Export Bar */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
+      <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3 sm:space-y-4">
         {/* Top Row: View Mode Switcher + Date Range + Export/Sync */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          {/* View Mode Switcher */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/70 text-xs font-semibold overflow-x-auto">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 sm:gap-3 pb-2.5 sm:pb-3 border-b border-slate-100">
+          {/* View Mode Switcher (flat pills on mobile, boxed bar on desktop) */}
+          <div className="flex items-center gap-1.5 sm:p-1 sm:bg-slate-100 rounded-xl sm:border sm:border-slate-200/70 text-xs font-semibold overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setViewMode("grouped")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
                 viewMode === "grouped"
-                  ? "bg-white text-slate-900 shadow-2xs font-bold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#0f5c3e] text-white sm:bg-white sm:text-slate-900 shadow-2xs font-bold"
+                  : "bg-slate-100 sm:bg-transparent text-slate-600 hover:text-slate-900"
               }`}
             >
               <Layers size={13} />
@@ -424,26 +433,26 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
             <button
               type="button"
               onClick={() => setViewMode("table")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
                 viewMode === "table"
-                  ? "bg-white text-slate-900 shadow-2xs font-bold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#0f5c3e] text-white sm:bg-white sm:text-slate-900 shadow-2xs font-bold"
+                  : "bg-slate-100 sm:bg-transparent text-slate-600 hover:text-slate-900"
               }`}
             >
               <List size={13} />
-              <span>All Leads Table</span>
+              <span>All Leads<span className="hidden sm:inline"> Table</span></span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode("journey")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
                 viewMode === "journey"
-                  ? "bg-white text-slate-900 shadow-2xs font-bold"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#0f5c3e] text-white sm:bg-white sm:text-slate-900 shadow-2xs font-bold"
+                  : "bg-slate-100 sm:bg-transparent text-slate-600 hover:text-slate-900"
               }`}
             >
               <Route size={13} />
-              <span>User Journey Lookup</span>
+              <span><span className="hidden sm:inline">User </span>Journey<span className="hidden sm:inline"> Lookup</span></span>
             </button>
           </div>
 
@@ -462,18 +471,19 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
               <button
                 type="button"
                 onClick={() => setDateWindow("all")}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
                   dateWindow === "all"
                     ? "bg-[#0f5c3e] text-white border-[#0f5c3e]"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900"
                 }`}
               >
-                All Dates
+                All
+                <span className="hidden sm:inline"> Dates</span>
               </button>
               <button
                 type="button"
                 onClick={() => setDateWindow("custom")}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
                   dateWindow === "custom"
                     ? "bg-[#0f5c3e] text-white border-[#0f5c3e]"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900"
@@ -484,37 +494,37 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={handleExportAll}
                 disabled={filteredVisits.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg sm:rounded-xl bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white text-[11px] sm:text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-40"
                 title="Download filtered visitor leads as Excel-compatible CSV"
               >
-                <Download size={14} />
-                <span>Export CSV ({filteredVisits.length})</span>
+                <Download size={13} className="sm:w-3.5 sm:h-3.5" />
+                <span><span className="hidden sm:inline">Export </span>CSV ({filteredVisits.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => refetch()}
                 disabled={refreshing || loading}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer disabled:opacity-50"
+                className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer disabled:opacity-50"
                 title="Refresh visitor leads"
               >
                 <RefreshCw
-                  size={15}
-                  className={refreshing ? "animate-spin text-[#0f5c3e]" : ""}
+                  size={14}
+                  className={`sm:w-[15px] sm:h-[15px] ${refreshing ? "animate-spin text-[#0f5c3e]" : ""}`}
                 />
               </button>
             </div>
           </div>
         </div>
 
-        {/* Custom Date Pickers (when Custom is active) */}
+        {/* Custom Date Pickers (flat on mobile, boxed on desktop) */}
         {dateWindow === "custom" && (
-          <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2 border-t border-slate-100 sm:p-3 sm:rounded-xl sm:bg-slate-50 sm:border sm:border-slate-200/80 text-xs">
             <span className="font-bold text-slate-600">Date Range:</span>
             <label className="flex items-center gap-1.5 text-slate-600">
               <span>From</span>
@@ -522,7 +532,7 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
                 type="date"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800"
+                className="px-2 sm:px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800"
               />
             </label>
             <label className="flex items-center gap-1.5 text-slate-600">
@@ -531,7 +541,7 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
                 type="date"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800"
+                className="px-2 sm:px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800"
               />
             </label>
           </div>
@@ -539,32 +549,32 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
 
         {/* Filter Bar (shown in Grouped & Table modes) */}
         {viewMode !== "journey" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
             {/* Search by Name / Phone / Listing */}
             <div className="relative">
               <Search
-                size={15}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={14}
+                className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400 sm:w-[15px] sm:h-[15px]"
               />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search name, phone, or listing..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition"
+                className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition"
               />
             </div>
 
             {/* Listing Selector */}
             <div className="relative">
               <Store
-                size={14}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={13}
+                className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400 sm:w-3.5 sm:h-3.5"
               />
               <select
                 value={selectedListingId}
                 onChange={(e) => setSelectedListingId(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
+                className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
               >
                 <option value="all">All Listings ({listingOptions.length})</option>
                 {listingOptions.map((opt) => (
@@ -578,13 +588,13 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
             {/* Visitor Type */}
             <div className="relative">
               <Users
-                size={14}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={13}
+                className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400 sm:w-3.5 sm:h-3.5"
               />
               <select
                 value={visitorType}
                 onChange={(e) => setVisitorType(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
+                className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
               >
                 <option value="all">Visitor Type: All</option>
                 <option value="authenticated">Registered Users Only</option>
@@ -595,13 +605,13 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
             {/* Action Filter */}
             <div className="relative">
               <Filter
-                size={14}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={13}
+                className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400 sm:w-3.5 sm:h-3.5"
               />
               <select
                 value={actionFilter}
                 onChange={(e) => setActionFilter(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
+                className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
               >
                 <option value="all">Actions: All Visits</option>
                 <option value="leads_only">Lead Actions Only (Call/WA/Dir/Web)</option>
@@ -618,15 +628,15 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
 
       {/* 3. Content Area */}
       {viewMode === "grouped" && (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           {loading ? (
-            <div className="p-12 rounded-2xl bg-white border border-slate-200/80 text-center text-slate-400">
-              <RefreshCw size={24} className="animate-spin mx-auto text-[#0f5c3e] mb-2" />
+            <div className="p-8 sm:p-12 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 text-center text-slate-400">
+              <RefreshCw size={22} className="animate-spin mx-auto text-[#0f5c3e] mb-2 sm:w-6 sm:h-6" />
               <span className="text-xs">Loading listing-wise visitor leads...</span>
             </div>
           ) : groupedListings.length === 0 ? (
-            <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center text-slate-400">
-              <Users size={32} className="mx-auto text-slate-300 mb-2" />
+            <div className="p-8 sm:p-12 rounded-xl sm:rounded-2xl bg-white border border-dashed border-slate-200 text-center text-slate-400">
+              <Users size={28} className="mx-auto text-slate-300 mb-2 sm:w-8 sm:h-8" />
               <p className="font-semibold text-slate-700 text-sm m-0">
                 No visitor lead records match your filters
               </p>
@@ -640,18 +650,18 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
               return (
                 <div
                   key={group.listingId}
-                  className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden"
+                  className="rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden"
                 >
                   {/* Listing Group Header */}
-                  <div className="p-4 sm:px-5 bg-slate-50/70 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-start sm:items-center gap-3 min-w-0">
+                  <div className="p-3 sm:px-5 sm:py-4 bg-slate-50/70 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+                    <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
                       <button
                         type="button"
                         onClick={() => toggleListingCollapse(group.listingId)}
-                        className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 cursor-pointer shrink-0"
+                        className="p-1 sm:p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 cursor-pointer shrink-0"
                         aria-label={isCollapsed ? "Expand listing leads" : "Collapse listing leads"}
                       >
-                        {isCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
+                        {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                       </button>
 
                       <div className="min-w-0">
@@ -662,10 +672,10 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
                             className="text-sm sm:text-base font-bold font-heading text-slate-900 hover:text-[#0f5c3e] transition flex items-center gap-1.5 truncate"
                           >
                             <span className="truncate">{group.listingName}</span>
-                            <ExternalLink size={13} className="shrink-0 text-slate-400" />
+                            <ExternalLink size={12} className="shrink-0 text-slate-400" />
                           </Link>
                         </div>
-                        <span className="text-[11px] text-slate-400 font-mono block">
+                        <span className="text-[10px] sm:text-[11px] text-slate-400 font-mono block truncate">
                           ID: {group.listingId}
                         </span>
                       </div>
@@ -673,14 +683,14 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
 
                     <div className="flex items-center gap-2 flex-wrap justify-between sm:justify-end">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#e8f5ee] text-[#0f5c3e] border border-[#d1fae5]">
+                        <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-[#e8f5ee] text-[#0f5c3e] border border-[#d1fae5]">
                           {group.records.length} Leads
                         </span>
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">
+                        <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">
                           {group.uniqueVisitors} Unique
                         </span>
                         {group.contactableCount > 0 && (
-                          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                             {group.contactableCount} Phones
                           </span>
                         )}
@@ -694,18 +704,86 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
                             `needmet-leads-${group.listingName}`
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#0f5c3e] border border-emerald-200 text-xs font-bold shadow-2xs transition cursor-pointer"
+                        className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-white hover:bg-emerald-50 text-[#0f5c3e] border border-emerald-200 text-[11px] sm:text-xs font-bold shadow-2xs transition cursor-pointer"
                         title={`Download CSV for ${group.listingName}`}
                       >
-                        <Download size={13} />
-                        <span>Download CSV</span>
+                        <Download size={12} className="sm:w-[13px] sm:h-[13px]" />
+                        <span><span className="hidden sm:inline">Download </span>CSV</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Visitor Records Table for this Listing */}
+                  {/* Mobile Flat Visitor Rows (< sm) */}
                   {!isCollapsed && (
-                    <div className="overflow-x-auto">
+                    <div className="sm:hidden divide-y divide-slate-100 px-3">
+                      {group.records.map((item) => (
+                        <div key={item.id} className="py-2.5 space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-[10px] shrink-0 ${
+                                  item.isAuthenticated
+                                    ? "bg-emerald-100 text-emerald-900"
+                                    : "bg-slate-100 text-slate-500"
+                                }`}
+                              >
+                                {item.isAuthenticated
+                                  ? (item.userName || "U").slice(0, 2).toUpperCase()
+                                  : "G"}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-bold text-slate-900 text-xs truncate">
+                                    {item.userName || "Guest"}
+                                  </span>
+                                  {item.isAuthenticated ? (
+                                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#0f5c3e]">
+                                      <ShieldCheck size={10} /> User
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-slate-400">
+                                      <UserX size={10} /> Guest
+                                    </span>
+                                  )}
+                                </div>
+                                {item.userPhone && (
+                                  <div className="flex items-center gap-1 text-[11px]">
+                                    <Phone size={10} className="text-[#0f5c3e] shrink-0" />
+                                    <a
+                                      href={`tel:${item.userPhone}`}
+                                      className="font-mono text-emerald-800 font-bold hover:underline"
+                                    >
+                                      {item.userPhone}
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() => copyToClipboard(item.userPhone, item.id)}
+                                      className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                                      title="Copy phone number"
+                                    >
+                                      {copiedId === item.id ? (
+                                        <Check size={11} className="text-emerald-600" />
+                                      ) : (
+                                        <Copy size={11} />
+                                      )}
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-semibold text-slate-500 whitespace-nowrap shrink-0">
+                              {getRelativeTime(item.visitedAt)}
+                            </span>
+                          </div>
+                          <div>{renderActionBadges(item.actions)}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Desktop Visitor Records Table (>= sm) */}
+                  {!isCollapsed && (
+                    <div className="hidden sm:block overflow-x-auto">
                       <table className="w-full text-left text-xs sm:text-sm border-collapse">
                         <thead className="bg-white text-slate-500 text-[11px] uppercase tracking-wider font-bold border-b border-slate-100">
                           <tr>
@@ -808,10 +886,76 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
         </div>
       )}
 
-      {/* Flat All-Leads Table Mode */}
+      {/* Flat All-Leads Mode */}
       {viewMode === "table" && (
-        <div className="rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-xs">
-          <div className="overflow-x-auto">
+        <div className="rounded-xl sm:rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-xs">
+          {/* Mobile Flat List View (< sm) */}
+          <div className="sm:hidden divide-y divide-slate-100 px-3">
+            {loading ? (
+              <div className="py-8 text-center text-slate-400">
+                <RefreshCw size={22} className="animate-spin mx-auto text-[#0f5c3e] mb-2" />
+                <span className="text-xs">Loading visitor leads...</span>
+              </div>
+            ) : filteredVisits.length === 0 ? (
+              <div className="py-8 text-center text-slate-400">
+                <Users size={28} className="mx-auto text-slate-300 mb-2" />
+                <p className="font-semibold text-slate-700 text-sm m-0">
+                  No visitor records match your filters
+                </p>
+              </div>
+            ) : (
+              filteredVisits.map((item) => (
+                <div key={item.id} className="py-2.5 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 text-xs truncate">
+                        {item.userName || "Guest"}
+                      </div>
+                      <Link
+                        to={`/listing/${item.listingId}`}
+                        target="_blank"
+                        className="text-[11px] font-semibold text-[#0f5c3e] hover:underline flex items-center gap-1 truncate mt-0.5"
+                      >
+                        <span className="truncate">{item.listingName}</span>
+                        <ExternalLink size={10} className="shrink-0 text-slate-400" />
+                      </Link>
+                    </div>
+                    <span className="text-[10px] text-slate-500 font-semibold whitespace-nowrap shrink-0">
+                      {getRelativeTime(item.visitedAt)}
+                    </span>
+                  </div>
+
+                  {item.userPhone && (
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      <Phone size={10} className="text-[#0f5c3e] shrink-0" />
+                      <a
+                        href={`tel:${item.userPhone}`}
+                        className="font-mono text-emerald-800 font-semibold hover:underline"
+                      >
+                        {item.userPhone}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(item.userPhone, item.id)}
+                        className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {copiedId === item.id ? (
+                          <Check size={11} className="text-emerald-600" />
+                        ) : (
+                          <Copy size={11} />
+                        )}
+                      </button>
+                    </div>
+                  )}
+
+                  <div>{renderActionBadges(item.actions)}</div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View (>= sm) */}
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm border-collapse">
               <thead className="bg-slate-50/80 text-slate-600 text-[11px] uppercase tracking-wider font-bold border-b border-slate-200">
                 <tr>
@@ -909,80 +1053,80 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
 
       {/* User Journey Lookup Mode */}
       {viewMode === "journey" && (
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-5">
+        <div className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4 sm:space-y-5">
           <form
             onSubmit={handleJourneySearch}
-            className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row items-center gap-3"
+            className="p-0 bg-transparent border-0 sm:p-4 sm:rounded-2xl sm:bg-slate-50 sm:border sm:border-slate-200/80 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3"
           >
             <div className="relative flex-1 w-full">
               <Search
-                size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={15}
+                className="absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 text-slate-400 sm:w-4 sm:h-4"
               />
               <input
                 type="text"
                 value={journeyQuery}
                 onChange={(e) => setJourneyQuery(e.target.value)}
-                placeholder="Enter Visitor Phone Number, Auth UID, or Visitor Token..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition"
+                placeholder="Enter Visitor Phone, UID, or Token..."
+                className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-2.5 rounded-lg sm:rounded-xl bg-slate-50 sm:bg-white border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition"
               />
             </div>
             <button
               type="submit"
               disabled={journeyLoading || !journeyQuery.trim()}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto px-4 sm:px-5 py-2 sm:py-2.5 rounded-lg sm:rounded-xl bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
             >
               {journeyLoading ? "Searching..." : "Lookup Journey"}
             </button>
           </form>
 
           {journeyLoading ? (
-            <div className="py-12 text-center text-slate-400">
-              <RefreshCw size={24} className="animate-spin mx-auto text-[#0f5c3e] mb-2" />
+            <div className="py-8 sm:py-12 text-center text-slate-400">
+              <RefreshCw size={22} className="animate-spin mx-auto text-[#0f5c3e] mb-2 sm:w-6 sm:h-6" />
               <span className="text-xs">Finding all listings visited by this user...</span>
             </div>
           ) : journeyResults.length > 0 ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
+            <div className="space-y-2.5 sm:space-y-3">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 font-semibold px-0.5 sm:px-1">
                 <span>Found {journeyResults.length} visited listings</span>
                 <button
                   type="button"
                   onClick={() =>
                     exportLeadsToCsv(journeyResults, `needmet-journey-${journeyQuery}`)
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#e8f5ee] text-[#0f5c3e] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg bg-[#e8f5ee] text-[#0f5c3e] font-bold cursor-pointer"
                 >
                   <Download size={12} />
-                  <span>Export Journey CSV</span>
+                  <span>Export CSV</span>
                 </button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="divide-y divide-slate-100 sm:divide-y-0 sm:grid sm:grid-cols-2 sm:gap-3.5">
                 {journeyResults.map((item) => (
                   <div
                     key={item.id}
-                    className="p-4 rounded-2xl border border-slate-200/80 bg-white shadow-2xs space-y-2.5"
+                    className="py-3 sm:p-4 sm:rounded-2xl border-0 sm:border sm:border-slate-200/80 bg-transparent sm:bg-white sm:shadow-2xs space-y-2"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0">
                         <Link
                           to={`/listing/${item.listingId}`}
                           target="_blank"
-                          className="font-bold text-slate-900 hover:text-[#0f5c3e] text-sm flex items-center gap-1.5"
+                          className="font-bold text-slate-900 hover:text-[#0f5c3e] text-xs sm:text-sm flex items-center gap-1.5"
                         >
-                          <span>{item.listingName}</span>
-                          <ExternalLink size={13} className="text-slate-400" />
+                          <span className="truncate">{item.listingName}</span>
+                          <ExternalLink size={12} className="text-slate-400 shrink-0" />
                         </Link>
-                        <span className="text-xs text-slate-400 font-mono">
+                        <span className="text-[11px] sm:text-xs text-slate-400 font-mono block truncate">
                           ID: {item.listingId}
                         </span>
                       </div>
-                      <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                      <span className="text-[11px] text-slate-400 flex items-center gap-1 shrink-0">
                         <Clock size={11} />
                         {getRelativeTime(item.visitedAt)}
                       </span>
                     </div>
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs text-slate-500 font-medium">Actions:</span>
+                    <div className="sm:pt-2 sm:border-t sm:border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                      <span className="hidden sm:inline text-xs text-slate-500 font-medium">Actions:</span>
                       {renderActionBadges(item.actions)}
                     </div>
                   </div>
@@ -990,14 +1134,14 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
               </div>
             </div>
           ) : journeyQuery.trim() ? (
-            <div className="py-12 text-center text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
-              <Users size={32} className="mx-auto text-slate-300 mb-2" />
-              <p className="font-semibold text-slate-700 text-sm">No records match this query</p>
+            <div className="py-8 sm:py-12 text-center text-slate-400 sm:bg-slate-50/50 sm:rounded-2xl sm:border sm:border-dashed sm:border-slate-200">
+              <Users size={28} className="mx-auto text-slate-300 mb-2 sm:w-8 sm:h-8" />
+              <p className="font-semibold text-slate-700 text-sm m-0">No records match this query</p>
             </div>
           ) : (
-            <div className="py-12 text-center text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
-              <Search size={32} className="mx-auto text-slate-300 mb-2" />
-              <p className="font-semibold text-slate-700 text-sm">Lookup any visitor</p>
+            <div className="py-8 sm:py-12 text-center text-slate-400 sm:bg-slate-50/50 sm:rounded-2xl sm:border sm:border-dashed sm:border-slate-200">
+              <Search size={28} className="mx-auto text-slate-300 mb-2 sm:w-8 sm:h-8" />
+              <p className="font-semibold text-slate-700 text-sm m-0">Lookup any visitor</p>
               <p className="text-xs text-slate-400 mt-1">
                 Enter a visitor&apos;s phone number, UID, or visitor token to inspect their full journey.
               </p>

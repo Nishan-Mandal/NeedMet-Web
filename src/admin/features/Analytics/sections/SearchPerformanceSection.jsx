@@ -14,26 +14,26 @@ export default function SearchPerformanceSection({
   const dailyTrends = search.dailyTrends || [];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
       {/* 1. Top Search Queries (2 columns on large screens) */}
-      <div className="lg:col-span-2 p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+      <div className="lg:col-span-2 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
         <div>
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
-                <Search size={16} />
+          <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-3 sm:mb-4 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-blue-50 text-blue-600 shrink-0">
+                <Search size={15} className="sm:w-4 sm:h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 m-0">
                   Most Searched Keywords & CTR
                 </h3>
-                <p className="text-xs text-slate-500 m-0">
+                <p className="text-[11px] sm:text-xs text-slate-500 m-0">
                   Telemetry captured via Algolia Search API
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="text-xs font-semibold text-slate-500">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
                 {topQueries.length} Keywords
               </span>
               {onTimeRangeChange && (
@@ -50,37 +50,39 @@ export default function SearchPerformanceSection({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider">
-                  <th className="pb-2.5 font-medium">Search Keyword</th>
-                  <th className="pb-2.5 font-medium text-right">Searches</th>
-                  <th className="pb-2.5 font-medium text-right">Clicks</th>
-                  <th className="pb-2.5 font-medium text-right">CTR</th>
+                <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider text-[10px] sm:text-xs">
+                  <th className="pb-2 pr-2 font-medium">Keyword</th>
+                  <th className="pb-2 px-1.5 font-medium text-right whitespace-nowrap">Searches</th>
+                  <th className="pb-2 px-1.5 font-medium text-right whitespace-nowrap">Clicks</th>
+                  <th className="pb-2 pl-1.5 font-medium text-right whitespace-nowrap">CTR</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {topQueries.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-xs text-slate-400">
+                    <td colSpan={4} className="py-6 sm:py-8 text-center text-xs text-slate-400">
                       No search query telemetry available yet.
                     </td>
                   </tr>
                 ) : (
                   topQueries.map((item, idx) => (
                     <tr key={idx} className="hover:bg-slate-50/80 transition">
-                      <td className="py-2.5 font-medium text-slate-800 flex items-center gap-2">
-                        <span className="text-slate-400 font-mono text-[11px] w-4">
-                          #{idx + 1}
-                        </span>
-                        <span className="capitalize">{item.query}</span>
+                      <td className="py-2 sm:py-2.5 pr-2 font-medium text-slate-800">
+                        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                          <span className="text-slate-400 font-mono text-[10px] sm:text-[11px] w-4 shrink-0">
+                            #{idx + 1}
+                          </span>
+                          <span className="capitalize truncate max-w-[140px] sm:max-w-none">{item.query}</span>
+                        </div>
                       </td>
-                      <td className="py-2.5 text-right font-semibold text-slate-700">
+                      <td className="py-2 sm:py-2.5 px-1.5 text-right font-semibold text-slate-700 whitespace-nowrap">
                         {formatNumber(item.searches)}
                       </td>
-                      <td className="py-2.5 text-right text-slate-600">
+                      <td className="py-2 sm:py-2.5 px-1.5 text-right text-slate-600 whitespace-nowrap">
                         {formatNumber(item.clicks)}
                       </td>
-                      <td className="py-2.5 text-right">
-                        <span className="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <td className="py-2 sm:py-2.5 pl-1.5 text-right whitespace-nowrap">
+                        <span className="inline-block px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           {formatPercent(item.ctr)}
                         </span>
                       </td>
@@ -94,10 +96,10 @@ export default function SearchPerformanceSection({
 
         {/* Interactive Query Activity Timeline Plot */}
         {dailyTrends.length > 0 && (
-          <div className="pt-5 mt-4 border-t border-slate-100">
+          <div className="pt-3.5 sm:pt-5 mt-3 sm:mt-4 border-t border-slate-100">
             <div className="flex items-center gap-1.5 mb-2 text-xs font-bold text-slate-700">
               <BarChart2 size={14} className="text-slate-400" />
-              <span>Query Activity Timeline (Daily Trend)</span>
+              <span>Query Activity Timeline</span>
             </div>
             <InteractiveBarPlot
               data={dailyTrends}
@@ -115,47 +117,47 @@ export default function SearchPerformanceSection({
       </div>
 
       {/* 2. Zero-Result Inquiries (Unmet Demand Opportunities) */}
-      <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+      <div className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-3">
-            <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-              <AlertCircle size={16} />
+          <div className="flex items-center gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-2.5 sm:mb-3">
+            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-amber-50 text-amber-600 shrink-0">
+              <AlertCircle size={15} className="sm:w-4 sm:h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900 m-0">
                 Searches Without Results
               </h3>
-              <p className="text-xs text-slate-500 m-0">
+              <p className="text-[11px] sm:text-xs text-slate-500 m-0">
                 High-intent community demand
               </p>
             </div>
           </div>
 
-          <p className="text-xs text-slate-600 leading-relaxed mb-4">
-            These keywords were queried by visitors but returned 0 business listings. Use these to prioritize onboarding new vendors.
+          <p className="text-xs text-slate-600 leading-relaxed mb-2.5 sm:mb-4">
+            These keywords returned 0 business listings. Use these to prioritize onboarding new vendors.
           </p>
 
-          <div className="space-y-2.5">
+          <div className="divide-y divide-slate-100 sm:divide-y-0 sm:space-y-2.5">
             {zeroResultQueries.length === 0 ? (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/60 text-center text-xs text-slate-400">
+              <div className="py-5 sm:p-4 sm:rounded-xl sm:bg-slate-50 sm:border sm:border-slate-200/60 text-center text-xs text-slate-400">
                 No zero-result searches recorded.
               </div>
             ) : (
               zeroResultQueries.map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200/60 flex items-center justify-between"
+                  className="py-2.5 sm:p-3 sm:rounded-xl bg-transparent sm:bg-slate-50 border-0 sm:border sm:border-slate-200/60 flex items-center justify-between gap-3"
                 >
-                  <div>
-                    <p className="text-xs font-bold text-slate-800 m-0 capitalize">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-800 m-0 capitalize truncate">
                       {item.query}
                     </p>
                     <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                      Category: {item.category}
+                      {item.category}
                     </span>
                   </div>
-                  <div className="text-right">
-                    <span className="text-xs font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-full">
+                  <div className="text-right shrink-0">
+                    <span className="text-[11px] sm:text-xs font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-full">
                       {item.searches} misses
                     </span>
                   </div>
@@ -165,8 +167,8 @@ export default function SearchPerformanceSection({
           </div>
         </div>
 
-        <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400">
-          Source: Algolia Analytics Engine (`/2/searches/noResults`)
+        <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-2 sm:mt-0">
+          Source: Algolia Analytics (`/2/searches/noResults`)
         </div>
       </div>
     </div>

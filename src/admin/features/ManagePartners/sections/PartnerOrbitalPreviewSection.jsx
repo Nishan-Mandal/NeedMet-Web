@@ -4,7 +4,7 @@ import PartnerNetworkSection from "../../../../pages/Home/Sections/PartnerNetwor
 
 export default function PartnerMarqueePreviewSection({ partners = [] }) {
   const activeBrands = (Array.isArray(partners) ? partners : []).filter(
-    (b) => b && b.isActive !== false && (b.logo || b.img)
+    (b) => b && b.isActive !== false && (b.logo || b.img || b.name)
   );
 
   return (
