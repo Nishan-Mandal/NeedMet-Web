@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Edit2,
   Trash2,
@@ -8,6 +8,34 @@ import {
   ChevronDown,
   ExternalLink,
 } from "lucide-react";
+import { getSafeWebsiteInfo } from "../../../../services/partnerService";
+
+function PartnerLogoThumb({ src, name }) {
+  const [imgError, setImgError] = useState(false);
+  const initials = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("");
+
+  if (src && !imgError) {
+    return (
+      <img
+        src={src}
+        alt={name || "Partner logo"}
+        className="w-full h-full object-contain"
+        onError={() => setImgError(true)}
+      />
+    );
+  }
+
+  return (
+    <span className="text-xs font-bold text-[#0f5c3e] select-none">
+      {initials || "BP"}
+    </span>
+  );
+}
 
 const CATEGORY_STYLES = {
   strategic: {
@@ -75,6 +103,8 @@ export default function PartnerTableSection({
           <tbody className="divide-y divide-slate-100">
             {partners.map((partner, index) => {
               const cat = CATEGORY_STYLES[partner.category];
+              const displayName = String(partner.name || "").trim() || "Unnamed Partner";
+              const websiteInfo = getSafeWebsiteInfo(partner.website);
               return (
                 <tr
                   key={partner.id}
@@ -83,29 +113,25 @@ export default function PartnerTableSection({
                   {/* Partner Info */}
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-14 h-11 rounded-xl bg-slate-50 border border-slate-200/70 p-1.5 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-                        <img
+                      <div className="w-14 h-11 rounded-xl bg-slate-50 border border-slate-200/70 p-1.5 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform overflow-hidden">
+                        <PartnerLogoThumb
                           src={partner.logo || partner.img}
-                          alt={partner.name}
-                          className="w-full h-full object-contain"
-                          onError={(e) => {
-                            e.currentTarget.style.visibility = "hidden";
-                          }}
+                          name={displayName}
                         />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="font-bold text-slate-900 text-sm truncate">
-                            {partner.name}
+                            {displayName}
                           </span>
-                          {partner.website && (
+                          {websiteInfo && (
                             <a
-                              href={partner.website}
+                              href={websiteInfo.href}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-slate-400 hover:text-[#0f5c3e] transition shrink-0"
-                              title={partner.website}
-                              aria-label={`Visit ${partner.name} website`}
+                              title={websiteInfo.href}
+                              aria-label={`Visit ${displayName} website`}
                             >
                               <ExternalLink size={12} />
                             </a>
@@ -115,9 +141,18 @@ export default function PartnerTableSection({
                           <span className="text-[11px] text-slate-500 truncate block max-w-[260px]">
                             {partner.description}
                           </span>
+                        ) : websiteInfo ? (
+                          <a
+                            href={websiteInfo.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[10px] text-[#0f5c3e] hover:underline font-mono truncate block max-w-[260px]"
+                          >
+                            {websiteInfo.label}
+                          </a>
                         ) : (
                           <span className="text-[10px] text-slate-400 font-mono">
-                            {partner.website ? partner.website.replace(/^https?:\/\//i, "") : "No website"}
+                            No website
                           </span>
                         )}
                       </div>

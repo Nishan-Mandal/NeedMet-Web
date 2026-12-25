@@ -17,7 +17,7 @@ export default function TimeRangePills({
 }) {
   return (
     <div
-      className={`inline-flex items-center p-0.5 bg-slate-100/90 border border-slate-200/80 rounded-lg shrink-0 ${className}`}
+      className={`inline-flex items-center p-0.5 bg-slate-100/90 border border-slate-200/70 rounded-lg shrink-0 ${className}`}
       role="group"
       aria-label="Time range selector"
     >
@@ -32,7 +32,9 @@ export default function TimeRangePills({
               onChange?.(r.id);
             }}
             className={`rounded-md font-bold transition cursor-pointer ${
-              size === "xs" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
+              size === "xs"
+                ? "px-2 py-1 sm:py-0.5 text-[10px]"
+                : "px-2 sm:px-2.5 py-1 text-[11px]"
             } ${
               active
                 ? "bg-white text-[#0f5c3e] shadow-2xs"

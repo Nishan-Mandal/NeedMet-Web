@@ -9,17 +9,20 @@ function getInitials(name = "") {
     .join("");
 }
 
-function CompactTeamCard({ member }) {
+function CompactTeamCard({ member, className = "" }) {
   const [imgError, setImgError] = useState(false);
-  const hasPhoto = Boolean(member.photo) && !imgError;
+  const displayName = member?.name?.trim() || "Team Member";
+  const hasPhoto = Boolean(member?.photo) && !imgError;
 
   return (
-    <article className="group flex items-center gap-3.5 w-[235px] sm:w-[260px] p-2.5 sm:p-3 rounded-2xl bg-white border border-slate-200/80 hover:border-[#0f5c3e]/40 shadow-2xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 shrink-0">
+    <article
+      className={`group flex items-center gap-3.5 w-[235px] sm:w-[260px] p-2.5 sm:p-3 rounded-2xl bg-white border border-slate-200/80 hover:border-[#0f5c3e]/40 shadow-2xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 shrink-0 ${className}`}
+    >
       <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden bg-[#e8f5ee] border border-[#d1fae5]/70 shrink-0">
         {hasPhoto ? (
           <img
             src={member.photo}
-            alt={member.name || "Team member"}
+            alt={displayName}
             loading="lazy"
             draggable={false}
             onError={() => setImgError(true)}
@@ -27,16 +30,16 @@ function CompactTeamCard({ member }) {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#e8f5ee] to-[#d1fae5] text-[#0f5c3e] font-heading font-bold text-lg select-none">
-            {getInitials(member.name) || "NM"}
+            {getInitials(displayName) || "NM"}
           </div>
         )}
       </div>
 
       <div className="min-w-0 flex-1 pr-1">
         <h3 className="font-heading font-bold text-sm sm:text-[15px] text-slate-900 leading-snug truncate m-0">
-          {member.name}
+          {displayName}
         </h3>
-        {member.designation && (
+        {member?.designation && (
           <p className="text-[11px] sm:text-xs font-medium text-[#0f5c3e] mt-0.5 leading-snug truncate m-0">
             {member.designation}
           </p>
@@ -49,10 +52,13 @@ function CompactTeamCard({ member }) {
 /**
  * TeamSection
  * Compact, small-footprint team cards in a silky moving marquee.
- * Pauses smoothly on hover/focus and respects prefers-reduced-motion.
+ * Centers cleanly when only one member exists, pauses smoothly on hover/focus,
+ * and shows each unique member once when prefers-reduced-motion is active.
  */
 export default function TeamSection({ members = [], bgColor = "" }) {
-  const activeMembers = Array.isArray(members) ? members : [];
+  const activeMembers = Array.isArray(members)
+    ? members.filter((m) => m && m.isActive !== false)
+    : [];
 
   if (activeMembers.length === 0) {
     return null;
@@ -89,20 +95,20 @@ export default function TeamSection({ members = [], bgColor = "" }) {
         {shouldMarquee ? (
           <div className="relative w-full overflow-hidden py-2">
             <div
-              className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-20 z-10"
+              className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-20 z-10 motion-reduce:hidden"
               style={{
                 background: `linear-gradient(to right, ${fadeBg}, transparent)`,
               }}
             />
             <div
-              className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-20 z-10"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-20 z-10 motion-reduce:hidden"
               style={{
                 background: `linear-gradient(to left, ${fadeBg}, transparent)`,
               }}
             />
 
             <div
-              className="animate-team-marquee gap-3.5 sm:gap-4 select-none"
+              className="animate-team-marquee gap-3.5 sm:gap-4 pr-3.5 sm:pr-4 select-none"
               style={{
                 animationDuration: `${Math.max(28, repeated.length * 4.5)}s`,
               }}
@@ -111,6 +117,7 @@ export default function TeamSection({ members = [], bgColor = "" }) {
                 <CompactTeamCard
                   key={`${member.id || member.name}-${index}`}
                   member={member}
+                  className={index >= activeMembers.length ? "motion-reduce:hidden" : ""}
                 />
               ))}
             </div>

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Store, CheckCircle2, ExternalLink } from "lucide-react";
+import { formatActivityTimestamp } from "../utils/dashboardUtils";
 
 /**
  * Recent Listings Summary Section for Admin Dashboard
@@ -29,27 +30,36 @@ export default function RecentListingsSection({ listings = [], loading = false }
         ) : (
           <div className="divide-y divide-slate-100">
             {listings.map((item) => (
-              <div key={item.id} className="py-3 flex items-center justify-between gap-3">
+              <Link
+                key={item.id}
+                to={`/admin/listings/${item.id}/edit`}
+                className="py-3 px-2 -mx-2 rounded-xl hover:bg-slate-50/80 transition flex items-center justify-between gap-3"
+              >
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-slate-800 truncate">
                     {item.name || "Untitled Listing"}
                   </div>
-                  <div className="text-xs text-slate-600 flex items-center gap-2 mt-0.5">
+                  <div className="text-xs text-slate-600 flex items-center gap-2 mt-0.5 flex-wrap">
                     <span className="capitalize">{item.category || "General"}</span>
                     {item.phone && <span>• {item.phone}</span>}
+                    {item.createdAt && (
+                      <span className="text-slate-600">
+                        • {formatActivityTimestamp(item.createdAt)}
+                      </span>
+                    )}
                   </div>
                 </div>
                 {item.verified || item.isVerified ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#e8f5ee] text-[#0f5c3e] border border-[#d1fae5]">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#e8f5ee] text-[#0f5c3e] border border-[#d1fae5] shrink-0">
                     <CheckCircle2 size={11} />
                     Verified
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
                     Unverified
                   </span>
                 )}
-              </div>
+              </Link>
             ))}
           </div>
         )}

@@ -16,6 +16,7 @@ import {
 import KpiCard from "../../../Components/KpiCard";
 import DonutPieChart from "../components/DonutPieChart";
 import InteractiveBarPlot from "../components/InteractiveBarPlot";
+import MobileCardCarousel from "../components/MobileCardCarousel";
 import TimeRangePills from "../components/TimeRangePills";
 import useSectionAnalytics from "../hooks/useSectionAnalytics";
 import {
@@ -105,15 +106,15 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
       : 0;
 
   return (
-    <div className="space-y-6">
-      {/* Tier 1: Priority Count-Based KPIs */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
+    <div className="space-y-4 sm:space-y-6">
+      {/* Tier 1: Priority Count-Based KPIs (single-card swipeable carousel on mobile) */}
+      <div className="space-y-2.5 sm:space-y-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="min-w-0">
             <h2 className="text-sm font-bold text-slate-900 m-0">
               Key Performance Indicators
             </h2>
-            <p className="text-xs text-slate-500 m-0">
+            <p className="text-[11px] sm:text-xs text-slate-500 m-0 truncate">
               High-priority reach, search, engagement, and conversion counts
             </p>
           </div>
@@ -124,7 +125,11 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+        <MobileCardCarousel
+          breakpoint="sm"
+          desktopGridClassName="sm:grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 sm:gap-4"
+          ariaLabel="Key Performance Indicators"
+        >
           <KpiCard
             title="Total Listing Views"
             value={formatCompactNumber(kpiOverview.totalViews)}
@@ -132,6 +137,7 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             variant="emerald"
             trend={buildTrend(kpiOverview.viewsGrowth)}
             subtitle="Directory page views"
+            compactMobile
           />
 
           <KpiCard
@@ -141,6 +147,7 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             variant="blue"
             trend={buildTrend(kpiOverview.searchesGrowth)}
             subtitle="Algolia search queries"
+            compactMobile
           />
 
           <KpiCard
@@ -150,6 +157,7 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             variant="purple"
             trend={buildTrend(kpiOverview.ctrGrowth)}
             subtitle="Clicks per search"
+            compactMobile
           />
 
           <KpiCard
@@ -159,6 +167,7 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             variant="teal"
             badgeText={kpiMobile ? `${kpiMobile.percentage}% Mobile` : undefined}
             subtitle="Active session time"
+            compactMobile
           />
 
           <KpiCard
@@ -168,6 +177,7 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             variant="primary"
             trend={buildTrend(kpiOverview.leadsGrowth)}
             subtitle="Total lead clicks"
+            compactMobile
           />
 
           <KpiCard
@@ -176,8 +186,9 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             icon={TrendingUp}
             variant="amber"
             subtitle="Views to lead clicks"
+            compactMobile
           />
-        </div>
+        </MobileCardCarousel>
       </div>
 
       {/* Tier 2: Search Discovery & Unmet Demand */}
@@ -195,18 +206,18 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
       />
 
       {/* Tier 2: Aggregate Lead Channel Mix & Views-vs-Leads Trend (Count-Based) */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <div className="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between gap-5">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 flex-wrap">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-emerald-50 text-[#0f5c3e]">
-                <Compass size={16} />
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
+        <div className="lg:col-span-2 p-3.5 sm:p-6 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between gap-3.5 sm:gap-5">
+          <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 flex-wrap">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-emerald-50 text-[#0f5c3e] shrink-0">
+                <Compass size={15} className="sm:w-4 sm:h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 m-0">
                   Outbound Action Counts
                 </h3>
-                <p className="text-xs text-slate-500 m-0">
+                <p className="text-[11px] sm:text-xs text-slate-500 m-0">
                   Aggregate click distribution
                 </p>
               </div>
@@ -228,7 +239,7 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             showLegend={false}
           />
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-2.5 pt-3 border-t border-slate-100 sm:pt-0 sm:border-t-0">
             {leadBreakdown.map((lead, idx) => {
               const Icon = getChannelIcon(lead.icon);
               const pct =
@@ -238,16 +249,16 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
               return (
                 <div
                   key={idx}
-                  className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 flex items-center gap-2.5"
+                  className="py-1 px-0.5 sm:p-3 rounded-lg sm:rounded-xl bg-transparent sm:bg-slate-50/80 border-0 sm:border sm:border-slate-200/60 flex items-center gap-2 sm:gap-2.5"
                 >
                   <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center shrink-0"
                     style={{
                       backgroundColor: `${lead.color}18`,
                       color: lead.color,
                     }}
                   >
-                    <Icon size={15} />
+                    <Icon size={14} className="sm:w-[15px] sm:h-[15px]" />
                   </div>
                   <div className="min-w-0">
                     <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">
@@ -268,24 +279,24 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
           </div>
         </div>
 
-        <div className="lg:col-span-3 p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-3 p-3.5 sm:p-6 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4 flex-wrap">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-50 text-[#0f5c3e]">
-                  <BarChart2 size={16} />
+            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-3 sm:mb-4 flex-wrap">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-emerald-50 text-[#0f5c3e] shrink-0">
+                  <BarChart2 size={15} className="sm:w-4 sm:h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900 m-0">
                     Views vs. Lead Conversion Trend
                   </h3>
-                  <p className="text-xs text-slate-500 m-0">
+                  <p className="text-[11px] sm:text-xs text-slate-500 m-0">
                     Daily listing views compared against outbound lead clicks
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   {formatPercent(trendConvRate)} Conv.
                 </span>
                 <TimeRangePills
@@ -309,10 +320,10 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             />
           </div>
 
-          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4 flex items-center justify-between">
-            <span>Aggregated across active directory listings</span>
-            <span className="font-semibold text-slate-600 uppercase">
-              Window: {leadTrendSection.range}
+          <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-3 sm:mt-4 flex items-center justify-between gap-2">
+            <span className="truncate">Aggregated across active directory listings</span>
+            <span className="font-semibold text-slate-600 uppercase shrink-0">
+              {leadTrendSection.range}
             </span>
           </div>
         </div>

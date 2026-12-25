@@ -2,6 +2,7 @@ import React from "react";
 import { Compass, Smartphone, MapPin } from "lucide-react";
 import { formatNumber } from "../utils/analyticsFormatters";
 import DonutPieChart from "../components/DonutPieChart";
+import MobileCardCarousel from "../components/MobileCardCarousel";
 import TimeRangePills from "../components/TimeRangePills";
 
 export default function TrafficOverviewSection({
@@ -42,34 +43,38 @@ export default function TrafficOverviewSection({
   const totalGeoVisits = geography.reduce((acc, g) => acc + (g.count || 0), 0);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 sm:space-y-4">
       {onTimeRangeChange && (
-        <div className="flex items-center justify-between gap-3">
-          <div>
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-slate-900 m-0">
               Audience & Traffic Acquisition
             </h3>
-            <p className="text-xs text-slate-500 m-0">
+            <p className="text-[11px] sm:text-xs text-slate-500 m-0 truncate">
               Channel sources, device profiles, and regional clusters
             </p>
           </div>
           <TimeRangePills value={timeRange} onChange={onTimeRangeChange} size="sm" />
         </div>
       )}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <MobileCardCarousel
+        breakpoint="md"
+        desktopGridClassName="md:grid md:grid-cols-3 md:gap-6"
+        ariaLabel="Audience and traffic overview charts"
+      >
       {/* 1. Traffic Sources Donut */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+      <div className="p-3.5 sm:p-6 rounded-xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-              <Compass size={16} />
+          <div className="flex items-center gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-3 sm:mb-4">
+            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+              <Compass size={15} className="sm:w-4 sm:h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900 m-0">
                 Traffic Acquisition
               </h3>
-              <p className="text-xs text-slate-500 m-0">
-                Channel channels via GA4
+              <p className="text-[11px] sm:text-xs text-slate-500 m-0">
+                Channels via GA4
               </p>
             </div>
           </div>
@@ -85,24 +90,24 @@ export default function TrafficOverviewSection({
           />
         </div>
 
-        <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4 flex items-center justify-between">
-          <span>GA4: Default Channel Grouping</span>
-          <span className="font-semibold text-slate-600">{sources.length} Channels</span>
+        <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-3 sm:mt-4 flex items-center justify-between gap-2">
+          <span className="truncate">GA4: Default Channel Grouping</span>
+          <span className="font-semibold text-slate-600 shrink-0">{sources.length} Channels</span>
         </div>
       </div>
 
       {/* 2. Device Breakdown Donut */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+      <div className="p-3.5 sm:p-6 rounded-xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
-            <div className="p-2 rounded-xl bg-violet-50 text-violet-600">
-              <Smartphone size={16} />
+          <div className="flex items-center gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-3 sm:mb-4">
+            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-violet-50 text-violet-600 shrink-0">
+              <Smartphone size={15} className="sm:w-4 sm:h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900 m-0">
                 Device Distribution
               </h3>
-              <p className="text-xs text-slate-500 m-0">
+              <p className="text-[11px] sm:text-xs text-slate-500 m-0">
                 Hardware technology profile
               </p>
             </div>
@@ -119,24 +124,24 @@ export default function TrafficOverviewSection({
           />
         </div>
 
-        <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4 flex items-center justify-between">
-          <span>GA4: deviceCategory</span>
-          <span className="font-semibold text-slate-600">{devices.length} Profiles</span>
+        <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-3 sm:mt-4 flex items-center justify-between gap-2">
+          <span className="truncate">GA4: deviceCategory</span>
+          <span className="font-semibold text-slate-600 shrink-0">{devices.length} Profiles</span>
         </div>
       </div>
 
       {/* 3. Geographic Distribution Donut */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+      <div className="p-3.5 sm:p-6 rounded-xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 mb-4">
-            <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-              <MapPin size={16} />
+          <div className="flex items-center gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-3 sm:mb-4">
+            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-amber-50 text-amber-600 shrink-0">
+              <MapPin size={15} className="sm:w-4 sm:h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900 m-0">
                 Visitor Geography
               </h3>
-              <p className="text-xs text-slate-500 m-0">
+              <p className="text-[11px] sm:text-xs text-slate-500 m-0">
                 Top regional clusters
               </p>
             </div>
@@ -153,12 +158,12 @@ export default function TrafficOverviewSection({
           />
         </div>
 
-        <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4 flex items-center justify-between">
-          <span>GA4: City & Region</span>
-          <span className="font-semibold text-slate-600">{geography.length} Regions</span>
+        <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-3 sm:mt-4 flex items-center justify-between gap-2">
+          <span className="truncate">GA4: City & Region</span>
+          <span className="font-semibold text-slate-600 shrink-0">{geography.length} Regions</span>
         </div>
       </div>
-      </div>
+      </MobileCardCarousel>
     </div>
   );
 }

@@ -962,6 +962,10 @@
   .animate-brand-marquee,
   .animate-team-marquee {
     animation: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    padding-right: 0;
   }
 }
 

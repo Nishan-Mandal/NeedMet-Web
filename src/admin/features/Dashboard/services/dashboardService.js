@@ -1,9 +1,142 @@
 import { firestore } from "../../../../firebase/firebaseConfig";
-import { collection, getDocs, limit, query } from "firebase/firestore";
+import {
+  collection,
+  getCountFromServer,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  where,
+} from "firebase/firestore";
 import { apiRequest, isApiConfigured } from "../../../services/apiClient";
 
+const toIsoDate = (value) => {
+  if (!value) return null;
+  if (typeof value?.toDate === "function") {
+    return value.toDate().toISOString();
+  }
+  if (typeof value === "object" && typeof value.seconds === "number") {
+    return new Date(value.seconds * 1000).toISOString();
+  }
+  return value;
+};
+
+const toArray = (value) => {
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === "object") return Object.values(value);
+  return [];
+};
+
+const isItemActive = (item) => {
+  if (!item || typeof item !== "object") return false;
+  if (item.isActive !== undefined) return item.isActive !== false;
+  if (item.active !== undefined) return item.active !== false;
+  return true;
+};
+
+const fetchListingsMetrics = async () => {
+  const listingsRef = collection(firestore, "listings");
+
+  const [totalSnap, verifiedSnap, deletedSnap, recentSnap] = await Promise.all([
+    getCountFromServer(listingsRef),
+    getCountFromServer(query(listingsRef, where("verifiedBy", ">", ""))),
+    getDocs(query(listingsRef, where("isDeleted", "==", true))),
+    getDocs(query(listingsRef, orderBy("createdAt", "desc"), limit(16))).catch(() =>
+      getDocs(query(listingsRef, limit(24)))
+    ),
+  ]);
+
+  const deletedCount = deletedSnap.size;
+  const deletedVerifiedCount = deletedSnap.docs.filter((d) =>
+    Boolean(d.data()?.verifiedBy)
+  ).length;
+
+  const total = Math.max(0, totalSnap.data().count - deletedCount);
+  const verified = Math.max(0, verifiedSnap.data().count - deletedVerifiedCount);
+  const unverified = Math.max(0, total - verified);
+
+  const recentListings = recentSnap.docs
+    .map((d) => {
+      const data = d.data() || {};
+      return {
+        id: d.id,
+        name: data.name || "",
+        category: data.category || "",
+        phone: data.phone || "",
+        isDeleted: data.isDeleted === true,
+        isVerified: Boolean(data.verifiedBy),
+        createdAt: toIsoDate(data.createdAt),
+      };
+    })
+    .filter((item) => !item.isDeleted)
+    .sort((a, b) => {
+      const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return (Number.isNaN(timeB) ? 0 : timeB) - (Number.isNaN(timeA) ? 0 : timeA);
+    })
+    .slice(0, 8);
+
+  return {
+    listings: { total, verified, unverified },
+    recentListings,
+  };
+};
+
+const fetchPartnersMetrics = async () => {
+  const partnersSnap = await getDocs(collection(firestore, "partners"));
+  const docs = partnersSnap.docs.map((d) => d.data() || {});
+  const total = docs.length;
+  const active = docs.filter((item) => isItemActive(item)).length;
+  return { total, active };
+};
+
+const fetchReviewsMetrics = async () => {
+  const reviewsRef = collection(firestore, "reviews");
+  const [totalSnap, approvedSnap, pendingSnap] = await Promise.all([
+    getCountFromServer(reviewsRef),
+    getCountFromServer(query(reviewsRef, where("status", "==", "approved"))),
+    getCountFromServer(query(reviewsRef, where("status", "==", "pending"))),
+  ]);
+
+  return {
+    total: totalSnap.data().count,
+    approved: approvedSnap.data().count,
+    pending: pendingSnap.data().count,
+  };
+};
+
+const fetchHomeMetrics = async () => {
+  const homeRef = collection(firestore, "home");
+  let snap = await getDocs(query(homeRef, where("active", "==", true), limit(1)));
+  if (snap.empty) {
+    snap = await getDocs(query(homeRef, limit(1)));
+  }
+
+  if (snap.empty) {
+    return {
+      banners: { total: 0, active: 0 },
+      team: { total: 0, active: 0 },
+    };
+  }
+
+  const data = snap.docs[0].data() || {};
+  const banners = toArray(data.banners);
+  const team = toArray(data.team);
+
+  return {
+    banners: {
+      total: banners.length,
+      active: banners.filter(isItemActive).length,
+    },
+    team: {
+      total: team.length,
+      active: team.filter(isItemActive).length,
+    },
+  };
+};
+
 /**
- * Fetch overview KPIs, metrics, and recent activity for the Admin Dashboard.
+ * Fetch live overview KPIs, metrics, and recent listings directly from Firestore.
  */
 export const getDashboardStats = async () => {
   if (isApiConfigured) {
@@ -14,40 +147,68 @@ export const getDashboardStats = async () => {
     }
   }
 
-  try {
-    const [listingsSnap, partnersSnap, reviewsSnap, bannersSnap] = await Promise.all([
-      getDocs(query(collection(firestore, "listings"), limit(100))).catch(() => ({ docs: [] })),
-      getDocs(collection(firestore, "partners")).catch(() => ({ docs: [] })),
-      getDocs(query(collection(firestore, "reviews"), limit(100))).catch(() => ({ docs: [] })),
-      getDocs(collection(firestore, "home_banners")).catch(() => ({ docs: [] })),
-    ]);
+  const [listingsRes, partnersRes, reviewsRes, homeRes] = await Promise.allSettled([
+    fetchListingsMetrics(),
+    fetchPartnersMetrics(),
+    fetchReviewsMetrics(),
+    fetchHomeMetrics(),
+  ]);
 
-    const verifiedCount = listingsSnap.docs.filter((d) => Boolean(d.data().verifiedBy)).length;
-    const totalPartners = partnersSnap.docs.length || 15;
-    const activePartners = partnersSnap.docs.length > 0
-      ? partnersSnap.docs.filter((d) => d.data().isActive !== false).length
-      : 15;
+  const warnings = [];
 
-    return {
-      success: true,
-      stats: {
-        listings: { total: listingsSnap.docs.length, verified: verifiedCount },
-        partners: { total: totalPartners, active: activePartners },
-        reviews: { total: reviewsSnap.docs.length },
-        banners: { total: bannersSnap.docs.length },
-        recentListings: listingsSnap.docs.slice(0, 8).map((d) => ({
-          id: d.id,
-          name: d.data().name,
-          category: d.data().category,
-          isVerified: Boolean(d.data().verifiedBy),
-          createdAt: d.data().createdAt?.toDate ? d.data().createdAt.toDate().toISOString() : d.data().createdAt,
-        })),
-      },
-    };
-  } catch (err) {
-    console.error("Error computing dashboard stats from Firestore:", err);
-    throw err;
+  let listings = { total: null, verified: null, unverified: null };
+  let recentListings = [];
+  if (listingsRes.status === "fulfilled") {
+    listings = listingsRes.value.listings;
+    recentListings = listingsRes.value.recentListings;
+  } else {
+    console.error("Dashboard listings fetch error:", listingsRes.reason);
+    warnings.push("Could not load listings metrics.");
   }
+
+  let partners = { total: null, active: null };
+  if (partnersRes.status === "fulfilled") {
+    partners = partnersRes.value;
+  } else {
+    console.error("Dashboard partners fetch error:", partnersRes.reason);
+    warnings.push("Could not load partners metrics.");
+  }
+
+  let reviews = { total: null, approved: null, pending: null };
+  if (reviewsRes.status === "fulfilled") {
+    reviews = reviewsRes.value;
+  } else {
+    console.error("Dashboard reviews fetch error:", reviewsRes.reason);
+    warnings.push("Could not load reviews metrics.");
+  }
+
+  let banners = { total: null, active: null };
+  let team = { total: null, active: null };
+  if (homeRes.status === "fulfilled") {
+    banners = homeRes.value.banners;
+    team = homeRes.value.team;
+  } else {
+    console.error("Dashboard home metrics fetch error:", homeRes.reason);
+    warnings.push("Could not load home banners and team metrics.");
+  }
+
+  if (warnings.length === 4) {
+    throw new Error("Failed to load dashboard metrics from Firestore.");
+  }
+
+  return {
+    success: true,
+    stats: {
+      listings,
+      partners,
+      team,
+      reviews,
+      banners,
+      recentListings,
+      warnings,
+      lastUpdated: new Date().toISOString(),
+    },
+  };
 };
 
 export default {

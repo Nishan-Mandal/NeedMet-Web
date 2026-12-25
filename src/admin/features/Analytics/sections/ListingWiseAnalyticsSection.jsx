@@ -94,24 +94,24 @@ export default function ListingWiseAnalyticsSection({
   }, [listings, searchTerm, selectedCategory, sortBy]);
 
   return (
-    <div className="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-5">
+    <div className="p-3.5 sm:p-6 rounded-xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-3.5 sm:space-y-5">
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-        <div>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 pb-2.5 sm:pb-3 border-b border-slate-100">
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700">
-              <BarChart2 size={18} />
+            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-700 shrink-0">
+              <BarChart2 size={16} className="sm:w-[18px] sm:h-[18px]" />
             </div>
-            <h3 className="text-base font-bold font-heading text-slate-900 m-0">
+            <h3 className="text-sm sm:text-base font-bold font-heading text-slate-900 m-0">
               Listing-Wise Performance Explorer
             </h3>
           </div>
-          <p className="text-xs text-slate-500 mt-1 m-0">
-            Audit individual page views, calls, WhatsApp, directions, and lead conversion rates per business.
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-1 m-0">
+            Audit individual page views, calls, WhatsApp, directions, and conversion rates.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
           {onTimeRangeChange && (
             <TimeRangePills
               value={timeRange}
@@ -119,39 +119,40 @@ export default function ListingWiseAnalyticsSection({
               size="sm"
             />
           )}
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-            {filteredListings.length} of {listings.length} Listings
+          <span className="text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-slate-100 text-slate-600">
+            {filteredListings.length} of {listings.length}
+            <span className="hidden sm:inline"> Listings</span>
           </span>
         </div>
       </div>
 
       {/* Filter & Search Controls Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
         {/* Search by Name */}
         <div className="relative">
           <Search
-            size={15}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            size={14}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 sm:left-3.5 sm:w-[15px] sm:h-[15px]"
           />
           <input
             type="text"
             placeholder="Search business name or location..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+            className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
           />
         </div>
 
         {/* Filter by Category */}
         <div className="relative">
           <Filter
-            size={14}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            size={13}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 sm:left-3.5 sm:w-3.5 sm:h-3.5"
           />
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer appearance-none"
+            className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer appearance-none"
           >
             {categories.map((c) => (
               <option key={c} value={c}>
@@ -164,13 +165,13 @@ export default function ListingWiseAnalyticsSection({
         {/* Sort by Metric */}
         <div className="relative">
           <ArrowUpDown
-            size={14}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            size={13}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 sm:left-3.5 sm:w-3.5 sm:h-3.5"
           />
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer appearance-none"
+            className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer appearance-none"
           >
             <option value="views_desc">Sort: Highest Views First</option>
             <option value="views_asc">Sort: Lowest Views First</option>
@@ -182,8 +183,66 @@ export default function ListingWiseAnalyticsSection({
         </div>
       </div>
 
-      {/* Listing Performance Table */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-100">
+      {/* Mobile Flat List View (< md) */}
+      <div className="md:hidden divide-y divide-slate-100">
+        {filteredListings.length === 0 ? (
+          <p className="py-6 text-center text-slate-400 text-xs m-0">
+            No listings found matching &quot;{searchTerm}&quot;. Try clearing your filters.
+          </p>
+        ) : (
+          filteredListings.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveModalListing(item)}
+              className="w-full text-left py-2.5 space-y-1.5 active:bg-slate-50 transition cursor-pointer"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 text-xs flex items-center gap-1 min-w-0">
+                    <span className="truncate">{item.name}</span>
+                    {item.isVerified && (
+                      <ShieldCheck size={12} className="text-[#0f5c3e] shrink-0" />
+                    )}
+                  </div>
+                  <span className="text-[10px] font-semibold text-emerald-800 block mt-0.5 truncate">
+                    {item.category}
+                  </span>
+                </div>
+                <span
+                  className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                    item.conversionRate >= 0.12
+                      ? "bg-emerald-100 text-emerald-800"
+                      : item.conversionRate >= 0.05
+                      ? "bg-blue-50 text-blue-700"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {formatPercent(item.conversionRate)}
+                </span>
+              </div>
+
+              <div className="flex items-center flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
+                <span>
+                  <strong className="text-slate-800">{formatCompactNumber(item.views)}</strong> views
+                </span>
+                <span>
+                  <strong className="text-emerald-700">{formatNumber(item.phoneClicks)}</strong> calls
+                </span>
+                <span>
+                  <strong className="text-green-600">{formatNumber(item.whatsappClicks)}</strong> WA
+                </span>
+                <span className="ml-auto font-bold text-slate-900">
+                  {formatNumber(item.totalLeads)} leads
+                </span>
+              </div>
+            </button>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Listing Performance Table (>= md) */}
+      <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-100">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-bold uppercase tracking-wider">
