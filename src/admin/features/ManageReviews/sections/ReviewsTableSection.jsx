@@ -83,7 +83,6 @@ export default function ReviewsTableSection({
           {reviews.map((review) => {
             const isActing = actionLoadingId === review.id;
             const isApproved = review.status === "approved";
-            const isPending = review.status === "pending";
             const isRejected = review.status === "rejected";
 
             const badgeConfig =
@@ -239,6 +238,7 @@ export default function ReviewsTableSection({
                       onClick={() => onInspect && onInspect(review)}
                       className="p-1.5 rounded-lg text-slate-500 hover:text-[#0f5c3e] hover:bg-[#e8f5ee] transition cursor-pointer"
                       title="Inspect full details"
+                      aria-label={`Inspect review by ${review.name || "anonymous user"}`}
                     >
                       <Eye size={15} />
                     </button>
@@ -250,6 +250,7 @@ export default function ReviewsTableSection({
                       onClick={() => onDelete(review.id)}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer disabled:opacity-50"
                       title="Permanently delete review"
+                      aria-label={`Delete review by ${review.name || "anonymous user"}`}
                     >
                       <Trash2 size={15} />
                     </button>
