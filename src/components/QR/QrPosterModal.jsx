@@ -77,10 +77,15 @@ export default function QrPosterModal({ open, onClose, listing }) {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       document.body.style.overflow = prev;
+      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open]);
+  }, [open, onClose]);
 
   const capturePoster = () => {
     const source = document.getElementById("needmet-business-poster");
@@ -154,7 +159,13 @@ export default function QrPosterModal({ open, onClose, listing }) {
   const shareReady = !!cachedBlobRef.current && !preparing;
 
   return createPortal(
-    <div className="fixed inset-0 z-[999999] bg-black/80 flex justify-center items-center p-4 backdrop-blur-sm" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[999999] bg-black/80 flex justify-center items-center p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="qr-poster-modal-title"
+      onClick={onClose}
+    >
       <div
         className="w-full h-[90%] max-w-[520px] bg-white rounded-3xl p-4 sm:p-5 flex flex-col overflow-hidden animate-[fadeIn_0.22s_ease]"
         onClick={(e) => e.stopPropagation()}
@@ -163,7 +174,7 @@ export default function QrPosterModal({ open, onClose, listing }) {
         <div className="flex justify-between items-center mb-3.5 shrink-0">
           <div className="flex items-center gap-2.5">
             <i className="fa-solid fa-qrcode text-xl text-primary"></i>
-            <h2 className="m-0 text-lg sm:text-xl font-bold text-gray-900">Business QR Poster</h2>
+            <h2 id="qr-poster-modal-title" className="m-0 text-lg sm:text-xl font-bold text-gray-900">Business QR Poster</h2>
           </div>
 
           <button

@@ -82,6 +82,7 @@ export default function KpiCard({
   to,
   onClick,
   loading = false,
+  compactMobile = false,
   className = "",
 }) {
   const displayTitle = title || label;
@@ -94,15 +95,15 @@ export default function KpiCard({
 
   const content = (
     <>
-      <div className="flex items-center justify-between gap-3 mb-2.5">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 line-clamp-1">
+      <div className={`flex items-center justify-between gap-2.5 ${compactMobile ? "mb-1.5 sm:mb-2.5" : "mb-2.5"}`}>
+        <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 line-clamp-1">
           {displayTitle}
         </span>
         {Icon && (
           <div
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${theme.iconBg}`}
+            className={`${compactMobile ? "w-8 h-8 sm:w-10 sm:h-10" : "w-10 h-10"} rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${theme.iconBg}`}
           >
-            <Icon size={19} />
+            <Icon size={compactMobile ? 16 : 19} className={compactMobile ? "sm:w-[19px] sm:h-[19px]" : ""} />
           </div>
         )}
       </div>
@@ -112,7 +113,7 @@ export default function KpiCard({
           <div className="h-8 w-24 bg-slate-200 animate-pulse rounded-lg mt-1" />
         ) : (
           <div
-            className={`text-2xl sm:text-3xl font-extrabold font-display tracking-tight transition-colors ${computedValueColor}`}
+            className={`text-2xl sm:text-3xl font-extrabold font-heading tracking-tight transition-colors ${computedValueColor}`}
           >
             {value !== undefined && value !== null ? value : "—"}
           </div>
@@ -133,7 +134,7 @@ export default function KpiCard({
 
       {/* Trend indicator or secondary subtitle */}
       {(trend || displaySubtitle) && (
-        <div className="flex items-center gap-2 mt-2 pt-1 border-t border-slate-100 text-xs text-slate-500">
+        <div className={`flex items-center gap-2 ${compactMobile ? "mt-1.5 pt-1.5 sm:mt-2 sm:pt-1" : "mt-2 pt-1"} border-t border-slate-100 text-xs text-slate-500`}>
           {trend && (
             <span
               className={`inline-flex items-center gap-0.5 font-bold shrink-0 ${
@@ -160,7 +161,7 @@ export default function KpiCard({
     </>
   );
 
-  const baseClasses = `group p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs transition-all duration-200 flex flex-col justify-between ${
+  const baseClasses = `group ${compactMobile ? "p-3.5 sm:p-5 rounded-xl sm:rounded-2xl" : "p-4 sm:p-5 rounded-2xl"} bg-white border border-slate-200/80 shadow-xs transition-all duration-200 flex flex-col justify-between ${
     to ? `cursor-pointer hover:shadow-md hover:-translate-y-0.5 ${theme.borderHover}` : ""
   } ${className}`;
 

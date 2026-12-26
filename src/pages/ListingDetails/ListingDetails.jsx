@@ -247,21 +247,20 @@ function ListingDetails() {
           {/* ── Two-column Hero Section: Gallery on Left, Business Details on Right ── */}
           <section className="flex flex-col min-[925px]:grid min-[925px]:grid-cols-12 gap-3.5 sm:gap-5 lg:gap-6 items-start">
 
-            {/* Left Column (col-span-7): Gallery (+ Mobile Contributor Action Bar directly beneath) */}
+            {/* Left Column (col-span-7): Gallery */}
             <div className="w-full min-[925px]:col-span-7 min-w-0 flex flex-col gap-3">
               <HeroGallery
                 images={imageList}
                 isPremium={listing?.isPremium}
               />
-              {/* On Mobile (<925px): Contributor Action Bar directly beneath main photo (YouTube pattern) */}
+            </div>
+
+            {/* Right Column (col-span-5): Business Details (+ Mobile Contributor Action Bar beneath title/details) */}
+            <div className="w-full min-[925px]:col-span-5 min-w-0 flex flex-col gap-3.5">
+              <BusinessInfoCard listing={listing} />
               <div className="min-[925px]:hidden">
                 <ActionBar listing={listing} />
               </div>
-            </div>
-
-            {/* Right Column (col-span-5): Business Details */}
-            <div className="w-full min-[925px]:col-span-5 min-w-0">
-              <BusinessInfoCard listing={listing} />
             </div>
           </section>
 

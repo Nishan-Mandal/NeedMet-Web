@@ -83,18 +83,22 @@ export default function ActionHeader({
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
             />
             <input
+              id="admin-action-search"
+              name="admin-action-search"
               type="text"
+              aria-label={searchPlaceholder}
               placeholder={searchPlaceholder}
               value={searchValue}
               onChange={handleSearchInput}
-              className="w-full bg-white border border-slate-200/90 rounded-full pl-9 pr-8 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#0f5c3e] focus:ring-1 focus:ring-[#0f5c3e]/20 transition shadow-xs"
+              className="w-full bg-white border border-slate-200/90 rounded-full pl-9 pr-8 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none focus:border-[#0f5c3e] focus:ring-1 focus:ring-[#0f5c3e]/20 transition shadow-xs"
             />
             {searchValue && (
               <button
                 type="button"
                 onClick={handleClearSearch}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded-md transition cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-500 hover:text-slate-700 rounded-md transition cursor-pointer"
                 title="Clear search"
+                aria-label="Clear search"
               >
                 <X size={13} />
               </button>

@@ -45,8 +45,8 @@ export default function BusinessCTA({ className = "", bgColor = "" }) {
               List Your Business on NeedMet
             </h2>
 
-            <p className="business-cta-description m-0 font-primary text-text-light max-w-[500px] text-[17px] leading-[1.7] max-[992px]:text-[15px] max-[576px]:text-[14px] max-[576px]:leading-[1.65]">
-              Join 1,000+ businesses already on the platform.
+            <p className="business-cta-description m-0 font-primary text-white/90 max-w-[500px] text-[17px] leading-[1.7] max-[992px]:text-[15px] max-[576px]:text-[14px] max-[576px]:leading-[1.65]">
+              Join 2,000+ businesses already on the platform.
               Reach thousands of local customers for free — no
               tech skills needed, get listed in minutes.
             </p>
@@ -55,14 +55,14 @@ export default function BusinessCTA({ className = "", bgColor = "" }) {
           <div className="business-cta-right flex flex-row items-center gap-3.5 max-[576px]:flex-col max-[576px]:w-full max-[576px]:items-stretch max-[576px]:gap-3">
             <button 
               onClick={goToAddListing} 
-              className="business-cta-primary-btn relative inline-flex items-center justify-center font-primary font-bold rounded-full cursor-pointer transition-all duration-200 ease-out bg-surface text-text-accent shadow-[0_10px_24px_rgba(0,0,0,0.12)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(0,0,0,0.18)] h-[54px] px-7 text-[15px] max-[576px]:h-[50px] max-[576px]:w-full max-[576px]:text-[14px]"
+              className="business-cta-primary-btn whitespace-nowrap relative inline-flex items-center justify-center font-primary font-bold rounded-full cursor-pointer transition-all duration-200 ease-out bg-surface text-text-accent shadow-[0_10px_24px_rgba(0,0,0,0.12)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(0,0,0,0.18)] h-[54px] px-7 text-[15px] max-[576px]:h-[50px] max-[576px]:w-full max-[576px]:text-[14px]"
             >
               Add Your Business
             </button>
 
             <button 
               onClick={goToContact} 
-              className="business-cta-secondary-btn inline-flex items-center justify-center font-primary font-bold rounded-full cursor-pointer transition-all duration-200 ease-out bg-white/[0.08] text-text-on-dark border border-white/20 backdrop-blur-[6px] hover:bg-white/[0.14] hover:-translate-y-0.5 h-[54px] px-7 text-[15px] max-[576px]:h-[50px] max-[576px]:w-full max-[576px]:text-[14px]"
+              className="business-cta-secondary-btn whitespace-nowrap inline-flex items-center justify-center font-primary font-bold rounded-full cursor-pointer transition-all duration-200 ease-out bg-white/[0.08] text-text-on-dark border border-white/25 backdrop-blur-[6px] hover:bg-white/[0.14] hover:-translate-y-0.5 h-[54px] px-7 text-[15px] max-[576px]:h-[50px] max-[576px]:w-full max-[576px]:text-[14px]"
             >
               Contact Us
             </button>

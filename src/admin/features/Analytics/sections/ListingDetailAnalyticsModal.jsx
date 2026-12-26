@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   X,
   Store,
@@ -25,6 +26,7 @@ import {
 } from "../utils/analyticsFormatters";
 import DonutPieChart from "../components/DonutPieChart";
 import InteractiveBarPlot from "../components/InteractiveBarPlot";
+import MobileCardCarousel from "../components/MobileCardCarousel";
 import { getVisitsByListing } from "../../../../services/firebase/firestore/visitTrackingService";
 
 function getRelativeTime(date) {
@@ -53,21 +55,33 @@ export default function ListingDetailAnalyticsModal({
   hideVisitorsTab = false,
 }) {
   const [activeTab, setActiveTab] = useState("overview"); // 'overview' | 'visitors'
-  const [visitors, setVisitors] = useState([]);
-  const [loadingVisitors, setLoadingVisitors] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
 
   const listingId = listing?.id || listing?.listingId;
 
+  const {
+    data: visitors = [],
+    isLoading: loadingVisitors,
+    isFetching: refreshingVisitors,
+    refetch: refetchVisitors,
+  } = useQuery({
+    queryKey: ["listingDetailVisitors", listingId],
+    queryFn: () => getVisitsByListing(listingId, { limitCount: 50 }),
+    enabled: Boolean(isOpen && listingId && !hideVisitorsTab && activeTab === "visitors"),
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
   useEffect(() => {
-    if (isOpen && listingId && activeTab === "visitors") {
-      setLoadingVisitors(true);
-      getVisitsByListing(listingId, { limitCount: 50 })
-        .then((data) => setVisitors(data))
-        .catch((err) => console.warn("[ListingVisitors] Error:", err))
-        .finally(() => setLoadingVisitors(false));
-    }
-  }, [isOpen, listingId, activeTab]);
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !listing) return null;
 
@@ -88,22 +102,28 @@ export default function ListingDetailAnalyticsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="listing-detail-modal-title"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-7 space-y-6 animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-7 space-y-4 sm:space-y-6 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
-              <Store size={22} />
+        <div className="flex items-start justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+              <Store size={19} className="sm:w-[22px] sm:h-[22px]" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-bold font-heading text-slate-900 m-0">
+                <h2
+                  id="listing-detail-modal-title"
+                  className="text-base sm:text-xl font-bold font-heading text-slate-900 m-0 truncate"
+                >
                   {listing.name}
                 </h2>
                 {listing.isVerified && (
@@ -112,12 +132,12 @@ export default function ListingDetailAnalyticsModal({
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 mt-1 flex-wrap">
-                <span className="font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md">
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 flex-wrap">
+                <span className="font-semibold text-emerald-800 bg-emerald-50 px-1.5 sm:px-2 py-0.5 rounded-md">
                   {listing.category}
                 </span>
-                <span>•</span>
-                <span className="truncate max-w-xs">{listing.address}</span>
+                <span className="hidden sm:inline">•</span>
+                <span className="truncate max-w-[200px] sm:max-w-xs">{listing.address}</span>
               </div>
             </div>
           </div>
@@ -135,6 +155,7 @@ export default function ListingDetailAnalyticsModal({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Close modal"
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
             >
               <X size={18} />
@@ -174,67 +195,67 @@ export default function ListingDetailAnalyticsModal({
         )}
 
         {(hideVisitorsTab || activeTab === "overview") && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {/* 4 Single-Listing Metric Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-50 border-0 sm:border sm:border-slate-200/70">
+            <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
               Page Views
             </span>
-            <span className="text-xl font-extrabold font-heading text-slate-900 mt-0.5 block">
+            <span className="text-lg sm:text-xl font-extrabold font-heading text-slate-900 mt-0.5 block">
               {formatCompactNumber(listing.views)}
             </span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200/60">
-            <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block flex items-center gap-1">
-              <Phone size={11} /> Phone Calls
+          <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-emerald-50/70 border-0 sm:border sm:border-emerald-200/60">
+            <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-1">
+              <Phone size={10} className="sm:w-[11px] sm:h-[11px]" /> Phone Calls
             </span>
-            <span className="text-xl font-extrabold font-heading text-emerald-950 mt-0.5 block">
+            <span className="text-lg sm:text-xl font-extrabold font-heading text-emerald-950 mt-0.5 block">
               {formatNumber(listing.phoneClicks)}
             </span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-green-50/70 border border-green-200/60">
-            <span className="text-[11px] font-bold text-green-700 uppercase tracking-wider block flex items-center gap-1">
-              <MessageSquare size={11} /> WhatsApp
+          <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-green-50/70 border-0 sm:border sm:border-green-200/60">
+            <span className="text-[10px] sm:text-[11px] font-bold text-green-700 uppercase tracking-wider flex items-center gap-1">
+              <MessageSquare size={10} className="sm:w-[11px] sm:h-[11px]" /> WhatsApp
             </span>
-            <span className="text-xl font-extrabold font-heading text-green-950 mt-0.5 block">
+            <span className="text-lg sm:text-xl font-extrabold font-heading text-green-950 mt-0.5 block">
               {formatNumber(listing.whatsappClicks)}
             </span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/60">
-            <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider block flex items-center gap-1">
-              <Navigation size={11} /> Directions
+          <div className="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-blue-50/70 border-0 sm:border sm:border-blue-200/60">
+            <span className="text-[10px] sm:text-[11px] font-bold text-blue-700 uppercase tracking-wider flex items-center gap-1">
+              <Navigation size={10} className="sm:w-[11px] sm:h-[11px]" /> Directions
             </span>
-            <span className="text-xl font-extrabold font-heading text-blue-950 mt-0.5 block">
+            <span className="text-lg sm:text-xl font-extrabold font-heading text-blue-950 mt-0.5 block">
               {formatNumber(listing.directionsClicks)}
             </span>
           </div>
         </div>
 
         {/* Lead Conversion Rate Banner */}
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-emerald-50/60 to-slate-50 border border-emerald-200/80 flex items-center justify-between">
-          <div>
+        <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-50 via-emerald-50/60 to-slate-50 border border-emerald-200/80 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
-              <TrendingUp size={14} />
+              <TrendingUp size={13} className="shrink-0 sm:w-3.5 sm:h-3.5" />
               <span>Overall Lead Conversion Rate</span>
             </div>
-            <p className="text-xs text-slate-600 mt-0.5 m-0">
-              {listing.totalLeads} total inquiries generated from {listing.views} views in {timeRange}.
+            <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 m-0">
+              {listing.totalLeads} total inquiries from {listing.views} views in {timeRange}.
             </p>
           </div>
-          <span className="text-2xl font-black font-heading text-emerald-700">
+          <span className="text-xl sm:text-2xl font-black font-heading text-emerald-700 shrink-0">
             {formatPercent(listing.conversionRate)}
           </span>
         </div>
 
-        {/* Interactive Daily Timeline Activity Plot */}
+        {/* Interactive Daily Timeline Activity Plot (flat on mobile, boxed on desktop) */}
         {listing.dailyTrends?.length > 0 && (
-          <div className="p-5 rounded-2xl bg-white border border-slate-200/80 space-y-3">
+          <div className="pt-3 border-t border-slate-100 sm:p-5 sm:rounded-2xl sm:bg-white sm:border sm:border-slate-200/80 space-y-2.5 sm:space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-              <BarChart2 size={15} className="text-emerald-700" />
+              <BarChart2 size={14} className="text-emerald-700 sm:w-[15px] sm:h-[15px]" />
               <span>Day-by-Day Traffic vs. Inquiry Engagement</span>
             </div>
             <InteractiveBarPlot
@@ -251,39 +272,45 @@ export default function ListingDetailAnalyticsModal({
           </div>
         )}
 
-        {/* Outbound Breakdown Donut & Traffic Channels Donut */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {/* Outbounds Donut */}
-          <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-4">
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider m-0">
-              Outbound Action Distribution
-            </h4>
-            <DonutPieChart
-              data={outboundData}
-              size={150}
-              strokeWidth={22}
-              centerLabel="Leads"
-              centerValue={formatNumber(listing.totalLeads)}
-              centerSubtext="Total Inquiries"
-              legendLayout="list"
-            />
-          </div>
+        {/* Outbound Breakdown Donut & Traffic Channels Donut (swipeable carousel on mobile) */}
+        <div className="pt-3 border-t border-slate-100 sm:pt-0 sm:border-t-0">
+          <MobileCardCarousel
+            breakpoint="sm"
+            desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-5"
+            ariaLabel="Listing breakdown charts"
+          >
+            {/* Outbounds Donut */}
+            <div className="p-1 sm:p-5 sm:rounded-2xl bg-transparent sm:bg-slate-50/80 border-0 sm:border sm:border-slate-200/70 space-y-3 sm:space-y-4">
+              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider m-0 text-center sm:text-left">
+                Outbound Action Distribution
+              </h4>
+              <DonutPieChart
+                data={outboundData}
+                size={150}
+                strokeWidth={22}
+                centerLabel="Leads"
+                centerValue={formatNumber(listing.totalLeads)}
+                centerSubtext="Total Inquiries"
+                legendLayout="list"
+              />
+            </div>
 
-          {/* Traffic Sources Donut */}
-          <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/70 space-y-4">
-            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider m-0 flex items-center gap-1.5">
-              <Compass size={14} className="text-slate-500" /> Acquisition Channels
-            </h4>
-            <DonutPieChart
-              data={trafficData}
-              size={150}
-              strokeWidth={22}
-              centerLabel="Channel"
-              centerValue="100%"
-              centerSubtext="Traffic Share"
-              legendLayout="list"
-            />
-          </div>
+            {/* Traffic Sources Donut */}
+            <div className="p-1 sm:p-5 sm:rounded-2xl bg-transparent sm:bg-slate-50/80 border-0 sm:border sm:border-slate-200/70 space-y-3 sm:space-y-4">
+              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider m-0 flex items-center justify-center sm:justify-start gap-1.5">
+                <Compass size={14} className="text-slate-500" /> Acquisition Channels
+              </h4>
+              <DonutPieChart
+                data={trafficData}
+                size={150}
+                strokeWidth={22}
+                centerLabel="Channel"
+                centerValue="100%"
+                centerSubtext="Traffic Share"
+                legendLayout="list"
+              />
+            </div>
+          </MobileCardCarousel>
         </div>
       </div>
     )}
@@ -304,15 +331,15 @@ export default function ListingDetailAnalyticsModal({
             type="button"
             onClick={() => {
               if (!listingId) return;
-              setLoadingVisitors(true);
-              getVisitsByListing(listingId, { limitCount: 50 })
-                .then((data) => setVisitors(data))
-                .finally(() => setLoadingVisitors(false));
+              refetchVisitors();
             }}
-            disabled={loadingVisitors}
+            disabled={loadingVisitors || refreshingVisitors}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs text-slate-700 font-semibold cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw size={12} className={loadingVisitors ? "animate-spin text-[#0f5c3e]" : ""} />
+            <RefreshCw
+              size={12}
+              className={loadingVisitors || refreshingVisitors ? "animate-spin text-[#0f5c3e]" : ""}
+            />
             <span>Refresh</span>
           </button>
         </div>

@@ -32,12 +32,25 @@ import useInfo from "../../contexts/infoContext.jsx";
 import { generateSlug } from "../../utils/slugify.js";
 
 function Home() {
-  const { data: homeData, isLoading: homeLoading, error: homeError } = useQuery({
+  const {
+    data: homeData,
+    isLoading: homeLoading,
+    error: homeError,
+    refetch: refetchHome,
+  } = useQuery({
     queryKey: ["homeDetails"],
     queryFn: () => getHomeDetails(),
-    staleTime: 60 * 60 * 1000, // 1 hour
+    staleTime: 60 * 1000, // 1 minute so admin edits appear promptly
     gcTime: 24 * 60 * 60 * 1000,
   });
+
+  useEffect(() => {
+    const handleHomeChanged = () => refetchHome();
+    window.addEventListener("needmet:home_changed", handleHomeChanged);
+    return () => {
+      window.removeEventListener("needmet:home_changed", handleHomeChanged);
+    };
+  }, [refetchHome]);
 
   const { setContactNo } = useInfo();
   useEffect(() => {
@@ -54,11 +67,17 @@ function Home() {
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   }, [homeData?.banners]);
 
+  const homeTeam = homeData?.team;
   const activeTeamMembers = useMemo(() => {
-    return (homeData?.team || [])
-      .filter((m) => m.isActive !== false)
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  }, [homeData?.team]);
+    const rawTeam = Array.isArray(homeTeam)
+      ? homeTeam
+      : homeTeam && typeof homeTeam === "object"
+        ? Object.values(homeTeam)
+        : [];
+    return rawTeam
+      .filter((m) => m && m.isActive !== false)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  }, [homeTeam]);
 
   const { data: rawRecommendedListings = [] } = useQuery({
     queryKey: ["recommendedListings", "short"],
@@ -187,7 +206,10 @@ function Home() {
 
         if (!listings || listings.length === 0) return null;
 
-        const bannerItem = activeBanners.length > 0 ? activeBanners[index % activeBanners.length] : null;
+        const bannerItem =
+          activeBanners.length > 1
+            ? activeBanners[(index + 1) % activeBanners.length]
+            : null;
 
         return (
           <Fragment key={category}>

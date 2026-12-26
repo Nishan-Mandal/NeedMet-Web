@@ -4,7 +4,7 @@ import play_store from '../../assets/play_store.png';
 import play_store_icon from '../../assets/play_store_icon.png';
 import { useAuth } from "../../contexts/authContext.jsx";
 import Button from "../Common/Button.jsx";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "../../contexts/toastContext.jsx";
 
 export default function Header() {
@@ -17,6 +17,15 @@ export default function Header() {
 
   const location = useLocation();
   const isSearchPage = location.pathname === '/search';
+
+  useEffect(() => {
+    if (!showMenu) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setShowMenu(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showMenu]);
 
   const handleLogout = async () => {
     try {
@@ -41,25 +50,25 @@ export default function Header() {
     <>
       {/* ── Desktop HEADER ── */}
       <header
-        className="sticky top-0 z-[9999] h-[68px] hidden md:flex items-center px-8 lg:px-[70px] bg-white border-b border-border shadow-[0_1px_0_var(--color-border),0_4px_16px_rgba(15,92,62,0.06)]"
+        className="sticky top-0 z-[9999] h-[68px] hidden md:flex items-center px-4 md:px-6 lg:px-[70px] bg-white border-b border-border shadow-[0_1px_0_var(--color-border),0_4px_16px_rgba(15,92,62,0.06)]"
       >
-        <div className="w-full h-full flex items-center justify-between gap-4">
+        <div className="w-full h-full flex items-center justify-between gap-3 lg:gap-4">
 
           {/* Left: Logo + Nav */}
-          <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2 cursor-pointer select-none" onClick={() => navigate('/')}>
+          <div className="flex items-center gap-4 lg:gap-8 min-w-0">
+            <div className="flex items-center gap-2 cursor-pointer select-none shrink-0" onClick={() => navigate('/')}>
               <img src={companyLogo} alt="NeedMet logo" className="w-9 h-9 rounded-[10px] shadow-[0_2px_8px_rgba(15,92,62,0.18)]" />
-              <span className="font-heading font-bold text-[1.35rem] tracking-[-0.02em] text-primary">
+              <span className="font-heading font-bold text-[1.25rem] lg:text-[1.35rem] tracking-[-0.02em] text-primary">
                 NeedMet
               </span>
             </div>
 
             {/* Nav */}
-            <nav className="flex items-center gap-1">
+            <nav className="flex items-center gap-0.5 lg:gap-1">
               <NavLink
                 to="/"
                 className={({ isActive }) =>
-                  `nav-link font-primary font-medium text-[0.9rem] flex items-center py-[7px] px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
+                  `nav-link whitespace-nowrap font-primary font-medium text-[0.85rem] lg:text-[0.9rem] flex items-center py-[7px] px-2.5 lg:px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
                     isActive
                       ? 'text-primary bg-primary-surface font-semibold'
                       : 'text-text-secondary hover:text-primary hover:bg-primary-surface'
@@ -71,7 +80,7 @@ export default function Header() {
               <NavLink
                 to="/all_categories"
                 className={({ isActive }) =>
-                  `nav-link font-primary font-medium text-[0.9rem] flex items-center py-[7px] px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
+                  `nav-link whitespace-nowrap font-primary font-medium text-[0.85rem] lg:text-[0.9rem] flex items-center py-[7px] px-2.5 lg:px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
                     isActive
                       ? 'text-primary bg-primary-surface font-semibold'
                       : 'text-text-secondary hover:text-primary hover:bg-primary-surface'
@@ -83,7 +92,7 @@ export default function Header() {
               <NavLink
                 to="/blogs"
                 className={({ isActive }) =>
-                  `nav-link font-primary font-medium text-[0.9rem] flex items-center py-[7px] px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
+                  `nav-link whitespace-nowrap font-primary font-medium text-[0.85rem] lg:text-[0.9rem] flex items-center py-[7px] px-2.5 lg:px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
                     isActive
                       ? 'text-primary bg-primary-surface font-semibold'
                       : 'text-text-secondary hover:text-primary hover:bg-primary-surface'
@@ -95,7 +104,7 @@ export default function Header() {
               <NavLink
                 to="/contribute/listing"
                 className={({ isActive }) =>
-                  `nav-link font-primary font-medium text-[0.9rem] flex items-center py-[7px] px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
+                  `nav-link whitespace-nowrap font-primary font-medium text-[0.85rem] lg:text-[0.9rem] flex items-center py-[7px] px-2.5 lg:px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
                     isActive
                       ? 'text-primary bg-primary-surface font-semibold'
                       : 'text-text-secondary hover:text-primary hover:bg-primary-surface'
@@ -108,31 +117,33 @@ export default function Header() {
                 <NavLink
                   to="/admin/dashboard"
                   className={({ isActive }) =>
-                    `nav-link font-primary font-medium text-[0.9rem] flex items-center py-[7px] px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
+                    `nav-link whitespace-nowrap font-primary font-medium text-[0.85rem] lg:text-[0.9rem] flex items-center py-[7px] px-2.5 lg:px-3.5 rounded-lg relative transition-all duration-300 ease-in-out ${
                       isActive
                         ? 'text-primary bg-primary-surface font-semibold'
                         : 'text-text-secondary hover:text-primary hover:bg-primary-surface'
                     }`
                   }
                 >
-                  DashBoard
+                  Dashboard
                 </NavLink>
               )}
             </nav>
           </div>
 
           {/* Right */}
-          <div className="flex items-center justify-center gap-[0.7rem]">
+          <div className="flex items-center justify-center gap-2 lg:gap-[0.7rem] shrink-0">
             {!isSearchPage && (
               <NavLink
                 to="/search"
+                aria-label="Search"
+                title="Search businesses & services"
                 className={({ isActive }) =>
                   `flex items-center justify-center w-[38px] h-[38px] rounded-[10px] text-[1.15rem] transition-all duration-300 ease-in-out ${
                     isActive ? 'bg-primary-surface text-primary' : 'text-primary hover:bg-primary-surface'
                   }`
                 }
               >
-                <i className="fa-solid fa-magnifying-glass"></i>
+                <i className="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
               </NavLink>
             )}
 
@@ -343,7 +354,7 @@ export default function Header() {
         {/* Auth action – pinned to bottom */}
         {userLoggedIn ? (
           <button
-            className="shrink-0 flex items-center justify-center gap-2 w-full p-3.5 pb-[max(14px,env(safe-area-inset-bottom))] border-t border-border bg-red-500/5 text-red-600 hover:bg-red-50 text-[0.875rem] font-medium cursor-pointer transition-colors"
+            className="shrink-0 flex items-center justify-center gap-2 w-full p-3.5 pb-[max(14px,env(safe-area-inset-bottom))] border-t border-border bg-red-500/5 text-red-700 hover:bg-red-50 text-[0.875rem] font-semibold cursor-pointer transition-colors"
             onClick={handleLogout}
           >
             <i className="fa-solid fa-arrow-right-from-bracket text-sm"></i>
@@ -363,17 +374,8 @@ export default function Header() {
           showMenu ? 'opacity-100 visible pointer-events-auto' : 'opacity-0 invisible pointer-events-none'
         }`}
         onClick={() => setShowMenu(false)}
-      >
-        {showMenu && (
-          <button
-            className="md:hidden absolute top-4 left-4 w-9 h-9 rounded-full bg-white/90 text-gray-500 shadow flex items-center justify-center text-sm cursor-pointer"
-            onClick={() => setShowMenu(false)}
-            aria-label="Close menu"
-          >
-            ✕
-          </button>
-        )}
-      </div>
+        aria-hidden="true"
+      />
 
       {/* ── MOBILE BOTTOM NAV ── */}
       <nav className="md:hidden flex fixed bottom-0 left-0 w-full h-[68px] bg-surface border-t border-border shadow-[0_-4px_20px_rgba(15,92,62,0.08)] justify-around items-center z-[9999] pb-[env(safe-area-inset-bottom,0)]">
@@ -409,9 +411,9 @@ export default function Header() {
         </NavLink>
 
         {/* Search FAB */}
-        <NavLink to="/search" className="-translate-y-3.5 group">
+        <NavLink to="/search" aria-label="Search" className="-translate-y-3.5 group">
           <div className="w-[54px] h-[54px] rounded-2xl bg-primary flex items-center justify-center shadow-[0_4px_14px_rgba(15,92,62,0.35),0_1px_3px_rgba(15,92,62,0.2)] transition-all group-hover:bg-primary-light group-hover:scale-105">
-            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2.2">
+            <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2.2" aria-hidden="true">
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>

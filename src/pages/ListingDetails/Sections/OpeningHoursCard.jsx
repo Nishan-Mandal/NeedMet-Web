@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { TimeSlot } from "../../../data/model/listingModel.js";
+import { hasConfiguredHours } from "../../../utils/businessHours.utils.js";
 
 const WEEK_ORDER = [
   "Monday",
@@ -60,15 +61,14 @@ export default function OpeningHoursCard({ businessHours }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const today = getTodayName();
 
-  const hasAnyConfiguredHours =
-    businessHours && Object.keys(businessHours).length > 0;
+  const hasAnyConfiguredHours = hasConfiguredHours(businessHours);
 
   const rows = WEEK_ORDER.map((day) => {
     const details = getDayDetails(businessHours, day);
     const isToday = day === today;
 
     if (!details) {
-      return { day, slots: [], isOpen24Hours: false, isClosed: true, isToday };
+      return { day, slots: [], isOpen24Hours: false, isClosed: hasAnyConfiguredHours, isUnavailable: !hasAnyConfiguredHours, isToday };
     }
 
     const isOpen24Hours = Boolean(details.is24Hours || details.is24hours || details.isOpen24Hours);
@@ -76,12 +76,12 @@ export default function OpeningHoursCard({ businessHours }) {
 
     // 1. If is24Hours is true -> Open 24 Hours
     if (isOpen24Hours) {
-      return { day, slots: [], isOpen24Hours: true, isClosed: false, isToday };
+      return { day, slots: [], isOpen24Hours: true, isClosed: false, isUnavailable: false, isToday };
     }
 
     // 2. If isClosed is true -> Closed
     if (isClosed) {
-      return { day, slots: [], isOpen24Hours: false, isClosed: true, isToday };
+      return { day, slots: [], isOpen24Hours: false, isClosed: true, isUnavailable: false, isToday };
     }
 
     // 3. Normal opening hours slots
@@ -89,10 +89,10 @@ export default function OpeningHoursCard({ businessHours }) {
     const formattedSlots = rawSlots.map(formatSlot).filter(Boolean);
 
     if (formattedSlots.length === 0) {
-      return { day, slots: [], isOpen24Hours: false, isClosed: true, isToday };
+      return { day, slots: [], isOpen24Hours: false, isClosed: hasAnyConfiguredHours, isUnavailable: !hasAnyConfiguredHours, isToday };
     }
 
-    return { day, slots: formattedSlots, isOpen24Hours: false, isClosed: false, isToday };
+    return { day, slots: formattedSlots, isOpen24Hours: false, isClosed: false, isUnavailable: false, isToday };
   });
 
   // Close modal on Escape
@@ -113,7 +113,9 @@ export default function OpeningHoursCard({ businessHours }) {
   // Today's hours status text
   const todayRow = rows.find((r) => r.isToday);
   const todayStatus = todayRow
-    ? todayRow.isOpen24Hours
+    ? todayRow.isUnavailable
+      ? "Hours not provided"
+      : todayRow.isOpen24Hours
       ? "Open 24 Hours Today"
       : todayRow.isClosed
       ? "Closed Today"
@@ -137,12 +139,16 @@ export default function OpeningHoursCard({ businessHours }) {
 
           <span
             className={`h-6 inline-flex items-center text-xs px-2.5 rounded-full font-medium leading-none ${
-              todayRow?.isClosed
+              todayRow?.isUnavailable
+                ? "bg-slate-100 text-slate-700 border border-slate-200"
+                : todayRow?.isClosed
                 ? "bg-red-50 text-red-700 border border-red-200"
                 : "bg-emerald-50 text-emerald-700 border border-emerald-200"
             }`}
           >
-            {todayRow?.isOpen24Hours
+            {todayRow?.isUnavailable
+              ? "Hours N/A"
+              : todayRow?.isOpen24Hours
               ? "Open 24 Hours"
               : todayRow?.isClosed
               ? "Closed Today"
@@ -166,7 +172,7 @@ export default function OpeningHoursCard({ businessHours }) {
               </thead>
 
               <tbody>
-                {rows.map(({ day, slots, isOpen24Hours, isClosed, isToday }) => (
+                {rows.map(({ day, slots, isOpen24Hours, isClosed, isUnavailable, isToday }) => (
                   <tr
                     key={day}
                     className={`transition-colors ${
@@ -189,17 +195,21 @@ export default function OpeningHoursCard({ businessHours }) {
 
                     <td className="h-9 sm:h-10 text-xs sm:text-[0.84rem] bg-surface border border-border px-2.5 py-1.5 sm:px-3 text-center break-words">
                       {isOpen24Hours ? (
-                        <span className="inline-block font-semibold text-emerald-600 text-xs sm:text-[0.84rem]">
+                        <span className="inline-block font-semibold text-emerald-700 text-xs sm:text-[0.84rem]">
                           Open 24 Hours
                         </span>
+                      ) : isUnavailable ? (
+                        <span className="inline-block text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 leading-none">
+                          Not listed
+                        </span>
                       ) : isClosed ? (
-                        <span className="inline-block text-[11px] font-semibold text-accent-red/90 bg-red-50 px-2 py-0.5 rounded border border-red-100 leading-none">
+                        <span className="inline-block text-[11px] font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200 leading-none">
                           Closed
                         </span>
                       ) : (
                         <span
                           className={`font-medium ${
-                            isToday ? "text-primary font-bold" : "text-text-secondary"
+                            isToday ? "text-primary font-bold" : "text-slate-700"
                           }`}
                         >
                           {slots.join(", ")}
@@ -219,7 +229,7 @@ export default function OpeningHoursCard({ businessHours }) {
               onClick={() => setIsModalOpen(true)}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary-dark transition cursor-pointer"
             >
-              <span>View Full Details Popup</span>
+              <span>View Full Schedule</span>
               <i className="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
             </button>
           </div>
@@ -278,7 +288,7 @@ export default function OpeningHoursCard({ businessHours }) {
                   </thead>
 
                   <tbody>
-                    {rows.map(({ day, slots, isOpen24Hours, isClosed, isToday }) => (
+                    {rows.map(({ day, slots, isOpen24Hours, isClosed, isUnavailable, isToday }) => (
                       <tr
                         key={day}
                         className={`transition-colors ${
@@ -302,17 +312,21 @@ export default function OpeningHoursCard({ businessHours }) {
 
                         <td className="text-xs sm:text-sm bg-surface border border-border p-3 text-center break-words">
                           {isOpen24Hours ? (
-                            <span className="font-semibold text-emerald-600">
+                            <span className="font-semibold text-emerald-700">
                               Open 24 Hours
                             </span>
+                          ) : isUnavailable ? (
+                            <span className="inline-block text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
+                              Not listed
+                            </span>
                           ) : isClosed ? (
-                            <span className="inline-block text-xs font-semibold text-accent-red/90 bg-red-50 px-2.5 py-0.5 rounded border border-red-100">
+                            <span className="inline-block text-xs font-semibold text-red-700 bg-red-50 px-2.5 py-0.5 rounded border border-red-200">
                               Closed
                             </span>
                           ) : (
                             <span
                               className={`font-medium ${
-                                isToday ? "text-primary font-bold" : "text-text-secondary"
+                                isToday ? "text-primary font-bold" : "text-slate-700"
                               }`}
                             >
                               {slots.join(", ")}

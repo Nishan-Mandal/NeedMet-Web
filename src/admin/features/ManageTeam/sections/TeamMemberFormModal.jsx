@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   X,
   Users,
@@ -27,18 +27,30 @@ export default function TeamMemberFormModal({
 }) {
   const fileInputRef = useRef(null);
   const [uploadError, setUploadError] = useState("");
-  const [previewUrl, setPreviewUrl] = useState("");
   const [isDragging, setIsDragging] = useState(false);
 
+  const isBusy = saving || uploading;
+
+  const previewUrl = useMemo(
+    () => (pendingPhotoFile ? URL.createObjectURL(pendingPhotoFile) : ""),
+    [pendingPhotoFile]
+  );
+
   useEffect(() => {
-    if (!pendingPhotoFile) {
-      setPreviewUrl("");
-      return;
-    }
-    const objectUrl = URL.createObjectURL(pendingPhotoFile);
-    setPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [pendingPhotoFile]);
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && !isBusy) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isBusy, onClose]);
 
   if (!isOpen) return null;
 
@@ -71,7 +83,12 @@ export default function TeamMemberFormModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
-      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={editingMember ? "Edit Team Member" : "Add Team Member"}
+      onClick={() => {
+        if (!isBusy) onClose();
+      }}
     >
       <div
         className="bg-white rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
@@ -95,8 +112,9 @@ export default function TeamMemberFormModal({
 
           <button
             type="button"
+            disabled={isBusy}
             onClick={onClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer disabled:opacity-50"
             aria-label="Close modal"
           >
             <X size={18} />
@@ -251,8 +269,9 @@ export default function TeamMemberFormModal({
           <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
             <button
               type="button"
+              disabled={isBusy}
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>

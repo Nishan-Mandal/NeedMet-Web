@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { createElement, useEffect, useMemo, useRef, useState } from "react";
 import {
   X,
   Images,
@@ -23,7 +23,7 @@ const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 function BannerAssetDropzone({
   label,
   ratioHint,
-  icon: Icon,
+  icon,
   value,
   pendingFile,
   previewUrl,
@@ -60,7 +60,7 @@ function BannerAssetDropzone({
     <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-2.5">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Icon size={15} className="text-[#0f5c3e]" />
+          {createElement(icon, { size: 15, className: "text-[#0f5c3e]" })}
           <span>{label}</span>
           <span className="text-[10px] font-mono font-normal text-slate-400">
             ({ratioHint})
@@ -199,28 +199,24 @@ export default function BannerFormModal({
   editingBanner,
   saveLoading = false,
 }) {
-  const [desktopPreviewUrl, setDesktopPreviewUrl] = useState("");
-  const [mobilePreviewUrl, setMobilePreviewUrl] = useState("");
+  const desktopPreviewUrl = useMemo(
+    () => (pendingDesktopFile ? URL.createObjectURL(pendingDesktopFile) : ""),
+    [pendingDesktopFile]
+  );
+  const mobilePreviewUrl = useMemo(
+    () => (pendingMobileFile ? URL.createObjectURL(pendingMobileFile) : ""),
+    [pendingMobileFile]
+  );
 
   useEffect(() => {
-    if (!pendingDesktopFile) {
-      setDesktopPreviewUrl("");
-      return;
-    }
-    const url = URL.createObjectURL(pendingDesktopFile);
-    setDesktopPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [pendingDesktopFile]);
+    if (!desktopPreviewUrl) return;
+    return () => URL.revokeObjectURL(desktopPreviewUrl);
+  }, [desktopPreviewUrl]);
 
   useEffect(() => {
-    if (!pendingMobileFile) {
-      setMobilePreviewUrl("");
-      return;
-    }
-    const url = URL.createObjectURL(pendingMobileFile);
-    setMobilePreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [pendingMobileFile]);
+    if (!mobilePreviewUrl) return;
+    return () => URL.revokeObjectURL(mobilePreviewUrl);
+  }, [mobilePreviewUrl]);
 
   if (!isOpen) return null;
 

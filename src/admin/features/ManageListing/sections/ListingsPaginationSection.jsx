@@ -19,6 +19,7 @@ export default function ListingsPaginationSection({
           type="button"
           onClick={() => onPageChange(Math.max(page - 1, 1))}
           disabled={page <= 1}
+          aria-label="Previous page"
           className="p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition shadow-xs cursor-pointer"
         >
           <ChevronLeft size={16} />
@@ -27,6 +28,7 @@ export default function ListingsPaginationSection({
           type="button"
           onClick={() => onPageChange(Math.min(page + 1, totalPages))}
           disabled={page >= totalPages}
+          aria-label="Next page"
           className="p-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition shadow-xs cursor-pointer"
         >
           <ChevronRight size={16} />

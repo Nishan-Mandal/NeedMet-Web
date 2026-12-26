@@ -17,6 +17,8 @@ export function useDashboardStats() {
       const res = await getDashboardStats();
       if (res?.success) {
         setStats(res.stats);
+      } else {
+        setError(res?.message || "Failed to load dashboard metrics");
       }
     } catch (err) {
       console.error("Dashboard fetch error:", err);

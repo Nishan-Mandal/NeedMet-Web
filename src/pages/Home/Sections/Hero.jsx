@@ -30,27 +30,6 @@ export default function Hero({ data }) {
   const navigate = useNavigate();
   const searchWrapperRef = useRef(null);
 
-  // Responsive background image according to screen size:
-  // Mobile (<640px) -> heroM, Tablet (640px-1023px) -> heroT, Desktop (>=1024px) -> heroD
-  const getResponsiveHeroBg = () => {
-    if (typeof window === "undefined") return heroD;
-    const width = window.innerWidth;
-    if (width >= 1024) return heroD;
-    if (width >= 640) return heroT;
-    return heroM;
-  };
-
-  const [heroBg, setHeroBg] = useState(getResponsiveHeroBg);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setHeroBg(getResponsiveHeroBg());
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
   // Load recent searches from localStorage
   useEffect(() => {
     try {
@@ -112,14 +91,14 @@ export default function Hero({ data }) {
     }
   };
 
-  // Typewriter placeholders for empty search bar
+  // Typewriter placeholders for empty search bar (short enough to fit cleanly on mobile)
   const placeholders = [
-    "Search businesses, services or products",
-    "Search restaurants, cafes & dining...",
-    "Search salons, parlours & spas...",
-    "Search car & bike mechanics...",
-    "Search doctors, pharmacies & health...",
-    "Search home cleaning & electricians...",
+    "Search shops & services",
+    "Restaurants & cafes...",
+    "Salons & spas...",
+    "Car & bike mechanics...",
+    "Doctors & pharmacies...",
+    "Cleaning & electricians...",
   ];
 
   const [animatedPlaceholder, setAnimatedPlaceholder] = useState("");
@@ -159,32 +138,18 @@ export default function Hero({ data }) {
     <section
       id="hero-section"
       className="relative z-20 w-full overflow-hidden font-primary flex flex-col justify-center items-center py-10 sm:py-14 md:py-16 lg:py-20 px-3 sm:px-6 lg:px-8 min-h-[580px] sm:min-h-[560px] md:min-h-[600px] lg:min-h-[680px]"
-      style={{
-        backgroundImage: `url(${heroBg})`,
-        backgroundPosition: "center top",
-        backgroundSize: "cover",
-        backgroundRepeat: "no-repeat",
-      }}
     >
-      {/* CSS Media Query for instant responsive background resolution */}
-      <style>{`
-        @media (max-width: 639px) {
-          #hero-section {
-            background-image: url('${heroM}') !important;
-            min-height: 580px;
-          }
-        }
-        @media (min-width: 640px) and (max-width: 1023px) {
-          #hero-section {
-            background-image: url('${heroT}') !important;
-          }
-        }
-        @media (min-width: 1024px) {
-          #hero-section {
-            background-image: url('${heroD}') !important;
-          }
-        }
-      `}</style>
+      {/* Single responsive <picture> background prevents duplicate HeroD fetches & avoids downloading HeroM on desktop */}
+      <picture className="absolute inset-0 w-full h-full pointer-events-none select-none z-0" aria-hidden="true">
+        <source media="(min-width: 1024px)" srcSet={heroD} />
+        <source media="(min-width: 640px)" srcSet={heroT} />
+        <img
+          src={heroM}
+          alt=""
+          className="w-full h-full object-cover object-top"
+          fetchPriority="high"
+        />
+      </picture>
       {/* Sky Dotted Arc & Floating Service Category Badges (as in mockup) */}
       <div className="absolute inset-0 pointer-events-none select-none hidden lg:block overflow-hidden">
         <svg
@@ -219,15 +184,15 @@ export default function Hero({ data }) {
           </div>
         </div>
 
-        {/* Badge 2: Wrench (Left high) */}
-        <div className="absolute left-[24%] top-[26%] xl:left-[24%] xl:top-[25%] -translate-x-1/2 -translate-y-1/2">
+        {/* Badge 2: Wrench (Left high — shown >= 1400px so it never crowds headline at 1280px) */}
+        <div className="hidden min-[1400px]:block absolute left-[21%] top-[24%] -translate-x-1/2 -translate-y-1/2">
           <div className="w-10 h-10 xl:w-11 xl:h-11 rounded-full bg-white shadow-[0_6px_18px_rgba(0,0,0,0.12)] border border-white flex items-center justify-center text-[#1b5e3a] transition-transform duration-300 hover:scale-110">
             <span className="material-symbols-outlined text-[20px] xl:text-[22px]">build</span>
           </div>
         </div>
 
-        {/* Badge 3: Shopping Cart (Right high) */}
-        <div className="absolute right-[24%] top-[26%] xl:right-[24%] xl:top-[25%] translate-x-1/2 -translate-y-1/2">
+        {/* Badge 3: Shopping Cart (Right high — shown >= 1400px so it never overlaps "need," at 1280px) */}
+        <div className="hidden min-[1400px]:block absolute right-[21%] top-[24%] translate-x-1/2 -translate-y-1/2">
           <div className="w-10 h-10 xl:w-11 xl:h-11 rounded-full bg-white shadow-[0_6px_18px_rgba(0,0,0,0.12)] border border-white flex items-center justify-center text-[#1b5e3a] transition-transform duration-300 hover:scale-110">
             <span className="material-symbols-outlined text-[20px] xl:text-[22px]">shopping_cart</span>
           </div>
@@ -295,7 +260,7 @@ export default function Hero({ data }) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onFocus={() => setIsFocused(true)}
-                  placeholder={animatedPlaceholder || "Search businesses, services or products"}
+                  placeholder={animatedPlaceholder || "Search shops & services"}
                   className="w-full bg-transparent text-[#111827] font-primary text-[13px] sm:text-[14.5px] focus:outline-none placeholder:text-[#94a3b8] truncate"
                   autoComplete="off"
                 />
@@ -370,9 +335,9 @@ export default function Hero({ data }) {
           </div>
 
           {/* Quick Popular Search Tags - Wrapped & centered on all screens */}
-          <div className="mt-3 sm:mt-4 w-full max-w-xl mx-auto">
+          <div className="mt-3 sm:mt-4 w-full max-w-3xl mx-auto">
             <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 py-1 px-1">
-              <span className="text-[11px] sm:text-[12.5px] font-semibold text-[#1e3a2b] shrink-0 mr-0.5">
+              <span className="text-[11px] sm:text-[12.5px] font-semibold text-[#143324] bg-white/85 backdrop-blur-xs px-2 py-0.5 rounded-full shrink-0">
                 Popular:
               </span>
               {POPULAR_SEARCHES.map((item) => (
@@ -395,13 +360,13 @@ export default function Hero({ data }) {
             {STATS.map((stat, idx) => (
               <div
                 key={idx}
-                className={`relative flex flex-col items-center justify-center text-center py-2 sm:py-3 px-1 xs:px-1.5 sm:px-3 md:px-4 transition-colors ${
+                className={`relative flex flex-col items-center justify-start text-center py-2.5 sm:py-3 px-1 xs:px-1.5 sm:px-3 md:px-4 transition-colors ${
                   stat.isHighlight
                     ? "bg-emerald-50/70 border border-emerald-100/90 rounded-lg sm:rounded-xl md:rounded-2xl"
                     : "rounded-lg sm:rounded-xl hover:bg-slate-50/80"
                 }`}
               >
-                <div className="flex items-center justify-center gap-0.5 sm:gap-1 leading-none">
+                <div className="flex items-center justify-center gap-0.5 sm:gap-1 leading-none min-h-[20px] sm:min-h-[32px] md:min-h-[36px]">
                   <span className="font-heading text-[15px] xs:text-[17px] sm:text-2xl md:text-3xl font-extrabold text-[#0f4a2f] tracking-tight">
                     {stat.value}
                   </span>
@@ -410,6 +375,7 @@ export default function Hero({ data }) {
                       className="w-3.5 h-3.5 xs:w-4 xs:h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-amber-400 fill-amber-400 shrink-0 inline-block -mt-0.5"
                       viewBox="0 0 24 24"
                       xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
                     >
                       <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
                     </svg>

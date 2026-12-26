@@ -9,6 +9,7 @@ import {
   where,
   orderBy,
   limit,
+  startAfter,
   serverTimestamp,
   arrayUnion,
   Timestamp,
@@ -314,10 +315,105 @@ export async function getVisitsByUser(userIdOrVisitorId, { limitCount = 50 } = {
   }
 }
 
+/**
+ * Cursor-paginated query for Listing Leads with optional server-side filters.
+ * Fetches `limitCount + 1` docs to detect `hasMore` accurately.
+ * Gracefully falls back to bounded in-memory filtering/sorting if composite indexes are missing.
+ */
+export async function getPaginatedVisits({
+  limitCount = 50,
+  lastDoc = null,
+  listingId = null,
+  visitorType = "all",
+  startDate = null,
+  endDate = null,
+  throwOnError = false,
+} = {}) {
+  const colRef = collection(firestore, COLLECTION_NAME);
+  const constraints = [];
+
+  if (listingId && listingId !== "all") {
+    constraints.push(where("listingId", "==", String(listingId)));
+  }
+  if (visitorType === "authenticated") {
+    constraints.push(where("isAuthenticated", "==", true));
+  } else if (visitorType === "guest") {
+    constraints.push(where("isAuthenticated", "==", false));
+  }
+  if (startDate instanceof Date && !Number.isNaN(startDate.getTime())) {
+    constraints.push(where("visitedAt", ">=", Timestamp.fromDate(startDate)));
+  }
+  if (endDate instanceof Date && !Number.isNaN(endDate.getTime())) {
+    constraints.push(where("visitedAt", "<=", Timestamp.fromDate(endDate)));
+  }
+
+  constraints.push(orderBy("visitedAt", "desc"));
+  if (lastDoc) {
+    constraints.push(startAfter(lastDoc));
+  }
+  constraints.push(limit(limitCount + 1));
+
+  try {
+    const q = query(colRef, ...constraints);
+    const snap = await getDocs(q);
+    const docs = snap.docs;
+    const hasMore = docs.length > limitCount;
+    const pageDocs = hasMore ? docs.slice(0, limitCount) : docs;
+
+    return {
+      visits: pageDocs.map(formatVisitDoc),
+      lastDoc: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
+      hasMore,
+    };
+  } catch (err) {
+    console.warn("[VisitTracking] Paginated query index fallback triggered:", err.message);
+    try {
+      const fallbackConstraints = [];
+      if (listingId && listingId !== "all") {
+        fallbackConstraints.push(where("listingId", "==", String(listingId)));
+      }
+      if (visitorType === "authenticated") {
+        fallbackConstraints.push(where("isAuthenticated", "==", true));
+      } else if (visitorType === "guest") {
+        fallbackConstraints.push(where("isAuthenticated", "==", false));
+      }
+      fallbackConstraints.push(limit(Math.max(limitCount * 4, 200)));
+
+      const fallbackSnap = await getDocs(query(colRef, ...fallbackConstraints));
+      let items = fallbackSnap.docs.map(formatVisitDoc);
+
+      if (startDate instanceof Date && !Number.isNaN(startDate.getTime())) {
+        const minMs = startDate.getTime();
+        items = items.filter((v) => v.visitedAt.getTime() >= minMs);
+      }
+      if (endDate instanceof Date && !Number.isNaN(endDate.getTime())) {
+        const maxMs = endDate.getTime();
+        items = items.filter((v) => v.visitedAt.getTime() <= maxMs);
+      }
+
+      items.sort((a, b) => b.visitedAt.getTime() - a.visitedAt.getTime());
+      const pageItems = items.slice(0, limitCount);
+
+      return {
+        visits: pageItems,
+        lastDoc: null,
+        hasMore: false,
+      };
+    } catch (innerErr) {
+      console.error("[VisitTracking] getPaginatedVisits fallback failed:", innerErr);
+      if (throwOnError) {
+        throw new Error(innerErr?.message || String(innerErr));
+      }
+      return { visits: [], lastDoc: null, hasMore: false };
+    }
+  }
+}
+
 export default {
   recordListingVisit,
   recordListingAction,
   getRecentVisits,
   getVisitsByListing,
   getVisitsByUser,
+  getPaginatedVisits,
 };

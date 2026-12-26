@@ -60,36 +60,39 @@ export default function KeyValueFields({
     <>
       <div className="flex flex-col gap-3">
         {fields.map((field, index) => (
-          <div key={field.id} className="flex items-center gap-1 sm:gap-2 transition-all">
+          <div key={field.id} className="flex flex-col sm:flex-row sm:items-center gap-2 transition-all">
             <div className="flex-1 min-w-0">
               <input
-                className="w-full h-[42px] px-3.5 border border-border rounded-xl bg-surface text-text text-sm outline-none transition-all placeholder:text-text-secondary hover:border-primary-light focus:border-primary focus:ring-2 focus:ring-primary/15"
+                className="w-full h-[42px] px-3.5 border border-border rounded-xl bg-surface text-text text-sm outline-none transition-all placeholder:text-slate-500 hover:border-primary-light focus:border-primary focus:ring-2 focus:ring-primary/15"
                 placeholder={keyPlaceholder}
+                aria-label={`Detail ${index + 1} label`}
                 {...register(`${name}.${index}.key`)}
               />
             </div>
 
-            <span className="text-primary font-bold px-1">
+            <span className="hidden sm:inline text-primary font-bold px-1" aria-hidden="true">
               :
             </span>
 
-            <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-1 min-w-0">
               <input
-                className="w-full h-[42px] px-3.5 border border-border rounded-xl bg-surface text-text text-sm outline-none transition-all placeholder:text-text-secondary hover:border-primary-light focus:border-primary focus:ring-2 focus:ring-primary/15"
+                className="w-full h-[42px] px-3.5 border border-border rounded-xl bg-surface text-text text-sm outline-none transition-all placeholder:text-slate-500 hover:border-primary-light focus:border-primary focus:ring-2 focus:ring-primary/15"
                 placeholder={valuePlaceholder}
+                aria-label={`Detail ${index + 1} value`}
                 {...register(`${name}.${index}.value`)}
               />
-            </div>
 
-            {fields.length > 1 && (
-              <button
-                type="button"
-                className="w-7 h-7 rounded-lg border-none bg-transparent text-accent-red hover:bg-red-100 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
-                onClick={() => remove(index)}
-              >
-                <CloseIcon />
-              </button>
-            )}
+              {fields.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Remove detail ${index + 1}`}
+                  className="w-8 h-8 rounded-lg border-none bg-transparent text-red-600 hover:bg-red-100 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                  onClick={() => remove(index)}
+                >
+                  <CloseIcon />
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

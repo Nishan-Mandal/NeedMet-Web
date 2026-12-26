@@ -293,8 +293,8 @@ class Listing {
       rating: Number(json.rating || 0),
 
       since: json.since || 2025,
-      likes: json.likes || 0,
-      views: json.views || 0,
+      likes: Math.max(0, Number(json.likes || 0)),
+      views: Math.max(0, Number(json.views || 0)),
 
       social: {
         instagram: json.social?.Instagram || "",

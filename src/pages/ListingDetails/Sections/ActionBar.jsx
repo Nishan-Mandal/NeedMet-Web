@@ -7,7 +7,20 @@ import { useToast } from "../../../contexts/toastContext.jsx";
 import { getHomeDetails } from "../../../services/firebase/firestore/homeService.js";
 import { useQuery } from "@tanstack/react-query";
 import QrPosterModal from "../../../components/QR/QrPosterModal.jsx";
-import { trackOutboundAction } from "../../../services/analytics/tracker.js";
+import { trackEvent, trackOutboundAction } from "../../../services/analytics/tracker.js";
+import { useListingLikeStatus, useToggleListingLike } from "../../../hooks/useListingLike.js";
+
+const compactNumberFormatter = new Intl.NumberFormat("en-IN", {
+  notation: "compact",
+  compactDisplay: "short",
+  maximumFractionDigits: 1,
+});
+
+function formatCount(value) {
+  const safe = Math.max(0, Number(value || 0));
+  if (safe >= 1000) return compactNumberFormatter.format(safe);
+  return String(Math.trunc(safe));
+}
 
 /* ──────────────────────────────────────────────────────────────
    ActionBar.jsx
@@ -37,6 +50,14 @@ export default function ActionBar({ listing = {} }) {
   const hasPhone = Boolean(listing?.phone || listing?.alternatePhone);
   const phoneNumber = listing?.phone || listing?.alternatePhone || '';
   const hasGeo = Boolean(listing?.geo?.lat && listing?.geo?.lng);
+  const listingId = listing?.listingId || listing?.id || '';
+  const isPreview = !listingId || listingId === 'preview-listing';
+
+  const { data: likeStatus = false, isLoading: likeStatusLoading } = useListingLikeStatus(listingId);
+  const { mutate: toggleLike, isPending: isTogglingLike } = useToggleListingLike();
+  const isLiked = userLoggedIn && !isPreview && Boolean(likeStatus);
+  const likeCount = Math.max(0, Number(listing?.likes ?? 0));
+  const likeDisabled = isPreview || isTogglingLike || (userLoggedIn && likeStatusLoading);
 
   const { contactNo, setContactNo } = useInfo();
 
@@ -116,30 +137,83 @@ export default function ActionBar({ listing = {} }) {
     </div>
   );
 
-  /* ── 2. Likes & Views ── */
-  const renderLikesAndViews = () => (
-    <>
-      {/* Likes */}
-      <button
-        type="button"
-        className="flex h-8 sm:h-8.5 items-center gap-1.5 rounded-full border border-border/80 bg-white sm:bg-gray-50/90 hover:bg-gray-100 hover:border-gray-300 px-2 sm:px-2.5 text-xs font-semibold text-text transition-all duration-150 active:scale-95 shrink-0 cursor-pointer box-shadow"
-        aria-label={`${listing.likes ?? 0} likes`}
-        title={`${listing.likes ?? 0} likes`}
-      >
-        <i className="fa-solid fa-thumbs-up text-primary text-[11px] sm:text-xs" />
-        <span>{listing.likes ?? 0}</span>
-      </button>
+  const handleLikeToggle = () => {
+    if (isPreview) return;
+    if (!userLoggedIn) {
+      navigate('/login', { state: { from: location.pathname + location.search } });
+      return;
+    }
+    if (likeStatusLoading || isTogglingLike) return;
 
-      {/* Views */}
-      <div
-        className="flex h-8 sm:h-8.5 items-center gap-1.5 rounded-full border border-border/80 bg-white sm:bg-gray-50/90 px-2 sm:px-2.5 text-xs font-semibold text-text select-none shrink-0 box-shadow"
-        title={`${listing.views ?? 0} views`}
-      >
-        <i className="fa-regular fa-eye text-primary text-[11px] sm:text-xs" />
-        <span>{listing.views ?? 0}</span>
-      </div>
-    </>
-  );
+    const nextLiked = !isLiked;
+    toggleLike(
+      { listingId },
+      {
+        onSuccess: (result) => {
+          trackEvent("listing_like_toggle", {
+            listing_id: listingId,
+            listing_name: listing?.name || "",
+            liked: Boolean(result?.liked ?? nextLiked),
+          });
+        },
+        onError: (err) => {
+          console.error("Failed to toggle listing like:", err);
+          showToast("Couldn't update like. Please try again.", "error");
+        },
+      }
+    );
+  };
+
+  /* ── 2. Likes & Views ── */
+  const renderLikesAndViews = () => {
+    const exactLikes = likeCount.toLocaleString("en-IN");
+    const likeTooltip = isPreview
+      ? "Available after publishing"
+      : !userLoggedIn
+      ? `Log in to like (${exactLikes})`
+      : isLiked
+      ? `Liked (${exactLikes}) — Click to unlike`
+      : `Like (${exactLikes})`;
+
+    return (
+      <>
+        {/* Likes */}
+        <button
+          type="button"
+          onClick={handleLikeToggle}
+          disabled={likeDisabled}
+          aria-pressed={isLiked}
+          aria-label={likeTooltip}
+          title={likeTooltip}
+          className={`flex h-8 sm:h-8.5 items-center gap-1.5 rounded-full border px-2 sm:px-2.5 text-xs font-semibold transition-all duration-150 shrink-0 box-shadow ${
+            isPreview
+              ? "border-border/70 bg-gray-50 text-text-secondary cursor-not-allowed opacity-70"
+              : isLiked
+              ? "border-primary/40 bg-primary-surface text-primary hover:bg-primary-surface/80 active:scale-95 cursor-pointer"
+              : "border-border/80 bg-white sm:bg-gray-50/90 text-text hover:bg-gray-100 hover:border-primary/35 active:scale-95 cursor-pointer"
+          } ${isTogglingLike ? "opacity-75" : ""}`}
+        >
+          <i
+            className={`${
+              isLiked ? "fa-solid" : "fa-regular"
+            } fa-thumbs-up text-primary text-[11px] sm:text-xs transition-transform ${
+              isLiked ? "scale-105" : ""
+            }`}
+          />
+          <span>{formatCount(likeCount)}</span>
+        </button>
+
+        {/* Views */}
+        <div
+          className="flex h-8 sm:h-8.5 items-center gap-1.5 rounded-full border border-border/80 bg-white sm:bg-gray-50/90 px-2 sm:px-2.5 text-xs font-semibold text-text select-none shrink-0 box-shadow"
+          title={`${listing.views ?? 0} views`}
+        >
+          <i className="fa-regular fa-eye text-primary text-[11px] sm:text-xs" />
+          <span>{listing.views ?? 0}</span>
+        </div>
+      </>
+    );
+  };
 
   /* ── 3. Secondary Utility Icons: Share, Help, QR ── */
   const renderSecondaryIcons = () => (
@@ -167,11 +241,11 @@ export default function ActionBar({ listing = {} }) {
       <button
         type="button"
         onClick={handleHelp}
-        aria-label="Help on WhatsApp"
+        aria-label="WhatsApp Support"
         title="Need help? Chat on WhatsApp"
-        className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-full border border-border/80 bg-white sm:bg-gray-50 hover:bg-primary-surface hover:text-primary hover:border-primary/40 text-text flex items-center justify-center transition-all duration-150 active:scale-95 box-shadow cursor-pointer shrink-0"
+        className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-full border border-border/80 bg-white sm:bg-gray-50 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 text-text flex items-center justify-center transition-all duration-150 active:scale-95 box-shadow cursor-pointer shrink-0"
       >
-        <i className="fa-regular fa-circle-question text-[11px] sm:text-xs text-primary" />
+        <i className="fa-brands fa-whatsapp text-[13px] sm:text-sm text-primary" />
       </button>
 
       {/* QR Poster */}
@@ -276,7 +350,7 @@ export default function ActionBar({ listing = {} }) {
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackOutboundAction({ listing, actionType: "directions", targetValue: `${listing.geo.lat},${listing.geo.lng}` })}
-        aria-label="Get directions"
+        aria-label="Direction"
         title="Directions on Google Maps"
         className={`group flex h-8.5 sm:h-9 px-3.5 sm:px-4 items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-primary/25 bg-primary-surface text-primary hover:bg-primary hover:text-white transition-all duration-150 active:scale-95 box-shadow text-xs sm:text-sm font-bold no-underline ${
           isMobile ? "w-full" : "shrink-0"

@@ -5,8 +5,6 @@ import {
   ChevronRight,
   ChevronLeft,
   ChevronDown,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from "lucide-react";
 
 export default function AdminSidebar({
@@ -23,7 +21,14 @@ export default function AdminSidebar({
     if (to === "/admin/listings") {
       return (
         location.pathname === "/admin/listings" ||
-        location.pathname === "/admin/all_listings"
+        location.pathname === "/admin/all_listings" ||
+        /^\/admin\/listings\/[^/]+\/edit\/?$/.test(location.pathname)
+      );
+    }
+    if (to === "/admin/analytics/leads") {
+      return (
+        location.pathname === "/admin/analytics/leads" ||
+        location.pathname.startsWith("/admin/analytics/leads/")
       );
     }
     return location.pathname === to;
@@ -248,7 +253,11 @@ export default function AdminSidebar({
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className="relative ml-5 pl-3.5 my-1 space-y-1">
+                  <div
+                    role="group"
+                    aria-label={item.label}
+                    className="relative ml-5 pl-3.5 my-1 space-y-1"
+                  >
                     {/* Vertical Connector Stem */}
                     <div
                       className="absolute left-[3px] top-1 bottom-2 w-px bg-slate-200 pointer-events-none"

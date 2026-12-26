@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../contexts/authContext.jsx';
-import { TimeSlot } from '../../../data/model/listingModel.js';
 import { cleanAddress } from '../../../utils/address.utils.js';
+import { getBusinessOpenStatus } from '../../../utils/businessHours.utils.js';
 import { trackOutboundAction } from '../../../services/analytics/tracker.js';
 
 /* ──────────────────────────────────────────────────────────────
@@ -90,45 +90,10 @@ export default function BusinessInfoCard({ listing = {}, className = '' }) {
   const { userLoggedIn = false } = useAuth() || {};
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Check if listing is currently open
-  const getOpenStatus = () => {
-    if (!listing?.businessHours) return null;
-    const now = new Date();
-    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const today = dayNames[now.getDay()];
-    const hours = listing.businessHours[today] || listing.businessHours[today.toLowerCase()];
-    if (!hours) return null;
-    if (hours.is24Hours || hours.is24hours || hours.isOpen24Hours) {
-      return { isOpen: true, label: 'Open 24 Hours' };
-    }
-    if (hours.isClosed) return { isOpen: false, label: 'Closed Today' };
-    const slots = hours.slots || [];
-    if (slots.length === 0) return null;
-
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    let isCurrentlyOpen = false;
-    let nextCloseTime = null;
-
-    for (const slot of slots) {
-      if (!slot?.open || !slot?.close) continue;
-      const [oH, oM] = slot.open.split(':').map(Number);
-      const [cH, cM] = slot.close.split(':').map(Number);
-      const openMinutes = oH * 60 + (oM || 0);
-      const closeMinutes = cH * 60 + (cM || 0);
-      if (currentMinutes >= openMinutes && currentMinutes <= closeMinutes) {
-        isCurrentlyOpen = true;
-        nextCloseTime = TimeSlot.to12(slot.close);
-        break;
-      }
-    }
-
-    if (isCurrentlyOpen) {
-      return { isOpen: true, label: nextCloseTime ? `Open · Closes ${nextCloseTime}` : 'Open Now' };
-    }
-    return { isOpen: false, label: 'Closed Now' };
-  };
-
-  const openStatus = getOpenStatus();
+  // Unified open/closed evaluator matching cards & OpeningHoursCard
+  const openStatusRaw = getBusinessOpenStatus(listing?.businessHours);
+  const openStatus =
+    openStatusRaw.status === 'unknown' ? null : openStatusRaw;
 
   // Only display configured social media links
   const activeSocials = SOCIAL_CONFIG.map((item) => {
@@ -268,9 +233,9 @@ export default function BusinessInfoCard({ listing = {}, className = '' }) {
           <div className="border-t border-border/70 pt-3.5 mt-0.5">
             <div className="flex items-center gap-2 mb-1.5">
               <i className="fa-solid fa-align-left text-xs text-primary"></i>
-              <h3 className="text-xs sm:text-sm font-bold font-heading text-text-accent uppercase tracking-wider m-0">
+              <h2 className="text-xs sm:text-sm font-bold font-heading text-text-accent uppercase tracking-wider m-0">
                 About This Business
-              </h3>
+              </h2>
             </div>
             <p className="text-xs sm:text-sm text-text-secondary leading-relaxed m-0 whitespace-pre-line font-primary">
               {isLongDescription && !isExpanded

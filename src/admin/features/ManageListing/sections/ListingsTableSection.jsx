@@ -51,9 +51,9 @@ export default function ListingsTableSection({
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
       <table className="w-full text-left text-sm text-slate-700">
-        <thead className="bg-[#f7faf8] text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200 font-bold">
+        <thead className="bg-[#f7faf8] text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-200 font-bold">
           <tr>
-            <th className="pl-5 pr-2 py-3.5 w-10">
+            <th className="pl-4 pr-2 py-3 w-10">
               <input
                 ref={selectAllRef}
                 type="checkbox"
@@ -63,11 +63,13 @@ export default function ListingsTableSection({
                 className="w-4 h-4 rounded border-slate-300 text-[#0f5c3e] focus:ring-[#0f5c3e] accent-[#0f5c3e] cursor-pointer"
               />
             </th>
-            <th className="px-5 py-3.5">Business Name</th>
-            <th className="px-5 py-3.5">Category</th>
-            <th className="px-5 py-3.5">Contact & Location</th>
-            <th className="px-5 py-3.5">Status</th>
-            <th className="px-5 py-3.5 text-right">Actions</th>
+            <th className="px-3 py-3">Business Name</th>
+            <th className="px-3 py-3">Category</th>
+            <th className="px-3 py-3">Contact &amp; Location</th>
+            <th className="px-3 py-3">Status</th>
+            <th className="px-3 pr-4 py-3 text-right sticky right-0 bg-[#f7faf8] shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+              Actions
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">

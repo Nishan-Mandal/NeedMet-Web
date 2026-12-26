@@ -2,18 +2,43 @@
  * ManageListing Feature Utilities & Helpers
  */
 
-export const LISTING_CATEGORIES = [
+export const POPULAR_CATEGORIES = [
   "Restaurant & Cafe",
-  "Doctor & Hospital",
-  "Salon & Spa",
-  "Automotive",
+  "Doctor & Healthcare",
+  "Salons & Spa",
+  "Fitness & Gym",
   "Education & Coaching",
   "Real Estate",
-  "Retail & Shopping",
-  "Professional Services",
-  "Hotels & Travel",
+  "Automotive & Garage",
+  "Shopping & Retail",
   "Home Services",
+  "Hotels & Stays",
 ];
+
+// Single source of truth alias
+export const LISTING_CATEGORIES = POPULAR_CATEGORIES;
+
+export const WEEK_DAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+export const createDefaultBusinessHours = () =>
+  Object.fromEntries(
+    WEEK_DAYS.map((day) => [
+      day,
+      {
+        isClosed: day === "Sunday",
+        is24Hours: false,
+        slots: day === "Sunday" ? [] : [{ open: "09:00", close: "21:00" }],
+      },
+    ])
+  );
 
 export const formatListingAddress = (address, city = "") => {
   if (!address) return "No address provided";

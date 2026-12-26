@@ -39,7 +39,7 @@ export default function Banner({
         <img
           src={desktopImage || phoneImage}
           alt={alt}
-          className="w-full block object-cover aspect-16/9 min-[481px]:aspect-14/7 md:aspect-16/4 md:max-lg:h-[240px] rounded-2xl shadow-xs transition-transform duration-200 group-hover:scale-[1.005]"
+          className="w-full block object-cover object-top aspect-16/9 min-[481px]:aspect-14/7 md:aspect-[16/5] lg:aspect-[16/4.5] rounded-2xl shadow-xs transition-transform duration-200 group-hover:scale-[1.005]"
           loading="lazy"
           onError={(e) => {
             // Gracefully hide broken image element to prevent broken layout

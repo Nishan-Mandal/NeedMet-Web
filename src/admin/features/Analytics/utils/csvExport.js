@@ -3,9 +3,23 @@
  * Uses UTF-8 BOM so Microsoft Excel and Google Sheets open special characters cleanly.
  */
 
+const PLAIN_NUMBER_OR_PHONE_RE = /^[+-]?(?:\d+(?:\.\d+)?)$|^\+?[0-9\s()-]{6,}$/;
+
+function neutralizeFormulaCell(str) {
+  if (!str) return str;
+  const first = str[0];
+  if (first === "=" || first === "@" || first === "\t" || first === "\r") {
+    return `'${str}`;
+  }
+  if ((first === "+" || first === "-") && !PLAIN_NUMBER_OR_PHONE_RE.test(str.trim())) {
+    return `'${str}`;
+  }
+  return str;
+}
+
 function escapeCsvCell(value) {
   if (value === null || value === undefined) return "";
-  const str = String(value);
+  const str = neutralizeFormulaCell(String(value));
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

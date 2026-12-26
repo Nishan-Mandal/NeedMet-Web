@@ -92,3 +92,23 @@ export const DEFAULT_PAGE_META = {
   description: "NeedMet Management Suite",
   icon: Store,
 };
+
+/**
+ * Resolve page metadata for exact and dynamic admin routes.
+ */
+export function getPageMeta(pathname = "") {
+  if (PAGE_META[pathname]) {
+    return PAGE_META[pathname];
+  }
+  if (pathname.startsWith("/admin/analytics/leads/")) {
+    return PAGE_META["/admin/analytics/leads"];
+  }
+  if (/^\/admin\/listings\/[^/]+\/edit\/?$/.test(pathname)) {
+    return {
+      title: "Edit Listing",
+      description: "Update merchant details, verification status, and business hours.",
+      icon: Store,
+    };
+  }
+  return DEFAULT_PAGE_META;
+}
