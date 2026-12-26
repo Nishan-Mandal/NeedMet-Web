@@ -28,6 +28,7 @@
     "react-router-dom": "^7.13.0",
     "tailwindcss": "^4.3.3",
     "uuid": "^14.0.1",
+    "xlsx": "^0.18.5",
     "zod": "^4.4.3"
   },
   "devDependencies": {

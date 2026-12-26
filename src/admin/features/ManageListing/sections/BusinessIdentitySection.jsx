@@ -1,18 +1,6 @@
 import React, { useState } from "react";
 import { Store, Plus, X } from "lucide-react";
-
-export const POPULAR_CATEGORIES = [
-  "Restaurant & Cafe",
-  "Doctor & Healthcare",
-  "Salons & Spa",
-  "Fitness & Gym",
-  "Education & Coaching",
-  "Real Estate",
-  "Automotive & Garage",
-  "Shopping & Retail",
-  "Home Services",
-  "Hotels & Stays",
-];
+import { POPULAR_CATEGORIES } from "../utils/listingUtils";
 
 export default function BusinessIdentitySection({ formData, setFormData }) {
   const [tagDraft, setTagDraft] = useState("");

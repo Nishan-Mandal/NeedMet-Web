@@ -4,7 +4,10 @@ import { useManageListings } from "../hooks/useManageListings";
 import ListingsTableSection from "../sections/ListingsTableSection";
 import ListingsPaginationSection from "../sections/ListingsPaginationSection";
 import BulkPosterDownloadModal from "../sections/BulkPosterDownloadModal";
+import ExportListingsButton from "../sections/ExportListingsButton";
 import QrPosterModal from "../../../../components/QR/QrPosterModal";
+import { getAllListingsForExport } from "../services/listingService";
+import { exportListingsToCsv, exportListingsToExcel } from "../utils/exportListings";
 import { CheckCircle2, AlertCircle, X, Download } from "lucide-react";
 
 export default function ManageListings() {
@@ -17,6 +20,7 @@ export default function ManageListings() {
     totalCount,
     statusFilter,
     setStatusFilter,
+    categoryFilter,
     searchQuery,
     setSearchQuery,
     errorMsg,
@@ -36,6 +40,57 @@ export default function ManageListings() {
 
   const [posterListing, setPosterListing] = useState(null);
   const [bulkDownloadOpen, setBulkDownloadOpen] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState(null);
+
+  const isFiltered =
+    statusFilter !== "all" || Boolean(searchQuery.trim()) || Boolean(categoryFilter);
+
+  const runExport = async ({ format, records = null }) => {
+    try {
+      setExportingFormat(format);
+      setErrorMsg("");
+
+      let targetListings = records;
+      let prefix = "needmet-listings-selected";
+
+      if (!Array.isArray(targetListings)) {
+        const res = await getAllListingsForExport({
+          search: searchQuery.trim(),
+          status: statusFilter,
+          ...(categoryFilter ? { category: categoryFilter } : {}),
+        });
+        targetListings = res?.listings || [];
+        prefix = isFiltered
+          ? `needmet-listings-${statusFilter}`
+          : "needmet-all-listings";
+      }
+
+      if (targetListings.length === 0) {
+        setErrorMsg("No listings available to export.");
+        setTimeout(() => setErrorMsg(""), 4000);
+        return;
+      }
+
+      if (format === "xlsx") {
+        await exportListingsToExcel(targetListings, prefix);
+      } else {
+        exportListingsToCsv(targetListings, prefix);
+      }
+
+      setSuccessMsg(
+        `Exported ${targetListings.length} ${
+          targetListings.length === 1 ? "listing" : "listings"
+        } as ${format === "xlsx" ? "Excel (.xlsx)" : "CSV (.csv)"}.`
+      );
+      setTimeout(() => setSuccessMsg(""), 4000);
+    } catch (err) {
+      console.error("Failed to export listings:", err);
+      setErrorMsg(err.message || "Failed to export listings. Please try again.");
+      setTimeout(() => setErrorMsg(""), 4500);
+    } finally {
+      setExportingFormat(null);
+    }
+  };
 
   return (
     <div className="space-y-6 w-full">
@@ -47,6 +102,8 @@ export default function ManageListings() {
             <span>{successMsg}</span>
           </div>
           <button
+            type="button"
+            aria-label="Dismiss message"
             onClick={() => setSuccessMsg("")}
             className="text-emerald-700 hover:text-emerald-900 cursor-pointer p-1"
           >
@@ -62,6 +119,8 @@ export default function ManageListings() {
             <span>{errorMsg}</span>
           </div>
           <button
+            type="button"
+            aria-label="Dismiss message"
             onClick={() => setErrorMsg("")}
             className="text-red-700 hover:text-red-900 cursor-pointer p-1"
           >
@@ -90,7 +149,15 @@ export default function ManageListings() {
         refreshing={loading}
         actionLabel="Add Listing"
         actionTo="/admin/listings/new"
-      />
+      >
+        <ExportListingsButton
+          label={isFiltered ? "Export Filtered" : "Export"}
+          exportingFormat={exportingFormat}
+          disabled={loading}
+          onExportCsv={() => runExport({ format: "csv" })}
+          onExportExcel={() => runExport({ format: "xlsx" })}
+        />
+      </ActionHeader>
 
       {/* Bulk Selection Action Bar */}
       {selectedListings.length > 0 && (
@@ -109,18 +176,28 @@ export default function ManageListings() {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setBulkDownloadOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white font-bold text-xs sm:text-sm transition cursor-pointer shadow-xs"
-          >
-            <Download size={15} />
-            <span>
-              {selectedListings.length === 1
-                ? "Download Poster"
-                : `Download Posters (${selectedListings.length})`}
-            </span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <ExportListingsButton
+              label={`Export Selected (${selectedListings.length})`}
+              variant="subtle"
+              exportingFormat={exportingFormat}
+              onExportCsv={() => runExport({ format: "csv", records: selectedListings })}
+              onExportExcel={() => runExport({ format: "xlsx", records: selectedListings })}
+            />
+
+            <button
+              type="button"
+              onClick={() => setBulkDownloadOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white font-bold text-xs sm:text-sm transition cursor-pointer shadow-xs"
+            >
+              <Download size={15} />
+              <span>
+                {selectedListings.length === 1
+                  ? "Download Poster"
+                  : `Download Posters (${selectedListings.length})`}
+              </span>
+            </button>
+          </div>
         </div>
       )}
 
