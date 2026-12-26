@@ -24,6 +24,9 @@ export default function ListingWiseAnalyticsSection({
   listings = [],
   timeRange = "30d",
   onTimeRangeChange,
+  isFetching = false,
+  error = null,
+  onRetry,
   defaultSortBy = "views_desc",
   hideVisitorsTab = false,
 }) {
@@ -59,15 +62,15 @@ export default function ListingWiseAnalyticsSection({
       const q = searchTerm.toLowerCase().trim();
       result = result.filter(
         (l) =>
-          l.name.toLowerCase().includes(q) ||
-          l.category.toLowerCase().includes(q) ||
+          (l.name || "").toLowerCase().includes(q) ||
+          (l.category || "").toLowerCase().includes(q) ||
           (l.address && l.address.toLowerCase().includes(q))
       );
     }
 
     if (selectedCategory !== "All") {
       result = result.filter(
-        (l) => l.category.toLowerCase() === selectedCategory.toLowerCase()
+        (l) => (l.category || "").toLowerCase() === selectedCategory.toLowerCase()
       );
     }
 
@@ -94,37 +97,56 @@ export default function ListingWiseAnalyticsSection({
   }, [listings, searchTerm, selectedCategory, sortBy]);
 
   return (
-    <div className="p-3.5 sm:p-6 rounded-xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-xs space-y-3.5 sm:space-y-5">
+    <section
+      className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-3.5 sm:space-y-5"
+      aria-label="Listing-Wise Performance Explorer"
+    >
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 pb-2.5 sm:pb-3 border-b border-slate-100">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-700 shrink-0">
-              <BarChart2 size={16} className="sm:w-[18px] sm:h-[18px]" />
+            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700 shrink-0">
+              <BarChart2 size={16} />
             </div>
-            <h3 className="text-sm sm:text-base font-bold font-heading text-slate-900 m-0">
+            <h3 className="text-sm font-bold text-slate-900 m-0">
               Listing-Wise Performance Explorer
             </h3>
           </div>
-          <p className="text-[11px] sm:text-xs text-slate-500 mt-1 m-0">
+          <p className="text-[11px] sm:text-xs text-slate-600 mt-1 m-0">
             Audit individual page views, calls, WhatsApp, directions, and conversion rates.
           </p>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+            {filteredListings.length} of {listings.length}
+            <span className="hidden sm:inline"> Listings</span>
+          </span>
           {onTimeRangeChange && (
             <TimeRangePills
               value={timeRange}
               onChange={onTimeRangeChange}
-              size="sm"
+              loading={isFetching}
+              ariaLabel="Listing explorer date range"
             />
           )}
-          <span className="text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-slate-100 text-slate-600">
-            {filteredListings.length} of {listings.length}
-            <span className="hidden sm:inline"> Listings</span>
-          </span>
         </div>
       </div>
+
+      {error && (
+        <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-2">
+          <span className="truncate">{error}</span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Filter & Search Controls Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
@@ -132,14 +154,17 @@ export default function ListingWiseAnalyticsSection({
         <div className="relative">
           <Search
             size={14}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 sm:left-3.5 sm:w-[15px] sm:h-[15px]"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 sm:left-3.5 sm:w-[15px] sm:h-[15px]"
           />
           <input
+            id="analytics-explorer-search"
+            name="analytics-explorer-search"
             type="text"
+            aria-label="Search business name or location"
             placeholder="Search business name or location..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
+            className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl text-xs text-slate-800 placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition"
           />
         </div>
 
@@ -147,9 +172,12 @@ export default function ListingWiseAnalyticsSection({
         <div className="relative">
           <Filter
             size={13}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 sm:left-3.5 sm:w-3.5 sm:h-3.5"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 sm:left-3.5 sm:w-3.5 sm:h-3.5"
           />
           <select
+            id="analytics-explorer-category"
+            name="analytics-explorer-category"
+            aria-label="Filter by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer appearance-none"
@@ -166,9 +194,12 @@ export default function ListingWiseAnalyticsSection({
         <div className="relative">
           <ArrowUpDown
             size={13}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 sm:left-3.5 sm:w-3.5 sm:h-3.5"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 sm:left-3.5 sm:w-3.5 sm:h-3.5"
           />
           <select
+            id="analytics-explorer-sort"
+            name="analytics-explorer-sort"
+            aria-label="Sort listings by metric"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="w-full pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition cursor-pointer appearance-none"
@@ -186,8 +217,12 @@ export default function ListingWiseAnalyticsSection({
       {/* Mobile Flat List View (< md) */}
       <div className="md:hidden divide-y divide-slate-100">
         {filteredListings.length === 0 ? (
-          <p className="py-6 text-center text-slate-400 text-xs m-0">
-            No listings found matching &quot;{searchTerm}&quot;. Try clearing your filters.
+          <p className="py-6 text-center text-slate-600 text-xs m-0">
+            {listings.length === 0
+              ? "No listing performance data yet."
+              : searchTerm.trim()
+              ? `No listings found matching "${searchTerm}". Try clearing your search.`
+              : "No listings match the selected category filter."}
           </p>
         ) : (
           filteredListings.map((item) => (
@@ -242,10 +277,10 @@ export default function ListingWiseAnalyticsSection({
       </div>
 
       {/* Desktop Listing Performance Table (>= md) */}
-      <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-100">
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 font-bold uppercase tracking-wider">
+            <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-600 font-bold uppercase tracking-wider">
               <th className="py-3 px-4">Business Listing</th>
               <th className="py-3 px-3">Category</th>
               <th className="py-3 px-3 text-right">Views</th>
@@ -261,8 +296,12 @@ export default function ListingWiseAnalyticsSection({
           <tbody className="divide-y divide-slate-100">
             {filteredListings.length === 0 ? (
               <tr>
-                <td colSpan={10} className="py-8 text-center text-slate-400 text-xs">
-                  No listings found matching "{searchTerm}". Try clearing your filters.
+                <td colSpan={10} className="py-8 text-center text-slate-600 text-xs">
+                  {listings.length === 0
+                    ? "No listing performance data yet."
+                    : searchTerm.trim()
+                    ? `No listings found matching "${searchTerm}". Try clearing your search.`
+                    : "No listings match the selected category filter."}
                 </td>
               </tr>
             ) : (
@@ -357,6 +396,6 @@ export default function ListingWiseAnalyticsSection({
         timeRange={timeRange}
         hideVisitorsTab={hideVisitorsTab}
       />
-    </div>
+    </section>
   );
 }

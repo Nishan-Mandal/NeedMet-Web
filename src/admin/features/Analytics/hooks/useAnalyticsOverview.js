@@ -1,10 +1,22 @@
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAnalyticsData } from "../services/analyticsService";
 
-export function useAnalyticsOverview({ enabled = true } = {}) {
-  const [timeRange, setTimeRange] = useState("30d"); // "7d" | "30d" | "90d"
+export const ANALYTICS_STALE_TIME_MS = 5 * 60 * 1000;
+export const ANALYTICS_GC_TIME_MS = 30 * 60 * 1000;
+
+export function getAnalyticsQueryKey(timeRange = "30d") {
+  return ["adminAnalytics", timeRange];
+}
+
+/**
+ * Bootstrap & status hook for the default 30d Viewer Analytics dataset.
+ * Uses TanStack Query deduplication so initial load performs only a single API request
+ * shared across all subsections starting on "30d".
+ */
+export function useAnalyticsOverview({ enabled = true, defaultRange = "30d" } = {}) {
   const queryClient = useQueryClient();
+  const queryKey = getAnalyticsQueryKey(defaultRange);
 
   const {
     data,
@@ -13,23 +25,22 @@ export function useAnalyticsOverview({ enabled = true } = {}) {
     error,
     refetch,
   } = useQuery({
-    queryKey: ["adminAnalytics", timeRange],
-    queryFn: () => fetchAnalyticsData(timeRange),
+    queryKey,
+    queryFn: ({ signal }) => fetchAnalyticsData(defaultRange, { signal }),
     enabled,
-    staleTime: 5 * 60 * 1000, // 5 minutes fresh
-    gcTime: 30 * 60 * 1000,
+    staleTime: ANALYTICS_STALE_TIME_MS,
+    gcTime: ANALYTICS_GC_TIME_MS,
     retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const refresh = useCallback(async () => {
-    const freshData = await fetchAnalyticsData(timeRange, { forceRefresh: true });
-    queryClient.setQueryData(["adminAnalytics", timeRange], freshData);
+    const freshData = await fetchAnalyticsData(defaultRange, { forceRefresh: true });
+    queryClient.setQueryData(getAnalyticsQueryKey(defaultRange), freshData);
     return freshData;
-  }, [queryClient, timeRange]);
+  }, [queryClient, defaultRange]);
 
   return {
-    timeRange,
-    setTimeRange,
     analytics: data,
     loading,
     refreshing,

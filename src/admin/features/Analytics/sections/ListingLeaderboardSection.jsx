@@ -16,6 +16,9 @@ export default function ListingLeaderboardSection({
   showActionCards = true,
   timeRange = "30d",
   onTimeRangeChange,
+  isFetching = false,
+  error = null,
+  onRetry,
   hideVisitorsTab = false,
 }) {
   const [activeModalListing, setActiveModalListing] = useState(null);
@@ -39,7 +42,41 @@ export default function ListingLeaderboardSection({
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <section className="space-y-3 sm:space-y-4" aria-label="Listing Leaderboard">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-slate-900 m-0">
+            Top Performers & Optimization Candidates
+          </h3>
+          <p className="text-[11px] sm:text-xs text-slate-600 m-0 truncate">
+            Highest-converting businesses alongside low-traffic listings
+          </p>
+        </div>
+        {onTimeRangeChange && (
+          <TimeRangePills
+            value={timeRange}
+            onChange={onTimeRangeChange}
+            loading={isFetching}
+            ariaLabel="Leaderboard date range"
+          />
+        )}
+      </div>
+
+      {error && (
+        <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-2">
+          <span className="truncate">{error}</span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 1. Outbound Action Cards (optional when rendered in ListingLeadsView) */}
       {showActionCards && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4">
@@ -84,18 +121,11 @@ export default function ListingLeaderboardSection({
                   <h3 className="text-sm font-bold text-slate-900 m-0">
                     Top Performing Directory Listings
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-slate-500 m-0">
+                  <p className="text-[11px] sm:text-xs text-slate-600 m-0">
                     Ranked by lead generation & views
                   </p>
                 </div>
               </div>
-              {onTimeRangeChange && (
-                <TimeRangePills
-                  value={timeRange}
-                  onChange={onTimeRangeChange}
-                  size="xs"
-                />
-              )}
             </div>
 
             {/* Mobile Flat List View */}
@@ -145,8 +175,8 @@ export default function ListingLeaderboardSection({
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider">
-                    <th className="pb-2.5 font-medium">Business Record</th>
+                  <tr className="border-b border-slate-200/80 text-slate-600 font-semibold uppercase tracking-wider">
+                    <th className="pb-2.5 font-medium">Business</th>
                     <th className="pb-2.5 font-medium text-right">Views</th>
                     <th className="pb-2.5 font-medium text-right">Calls</th>
                     <th className="pb-2.5 font-medium text-right">WhatsApp</th>
@@ -156,7 +186,7 @@ export default function ListingLeaderboardSection({
                 <tbody className="divide-y divide-slate-100">
                   {topPerformers.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-6 text-center text-slate-400">
+                      <td colSpan={5} className="py-6 text-center text-slate-600">
                         No listing performance data available
                       </td>
                     </tr>
@@ -197,8 +227,8 @@ export default function ListingLeaderboardSection({
             </div>
           </div>
 
-          <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-2.5 sm:mt-4">
-            High conversion indicates optimal profile completeness and user trust.
+          <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-600 mt-2.5 sm:mt-4">
+            High conversion indicates strong profile completeness and customer trust.
           </div>
         </div>
 
@@ -225,7 +255,7 @@ export default function ListingLeaderboardSection({
 
             <div className="divide-y divide-slate-100 sm:divide-y-0 sm:space-y-3">
               {lowEngagementListings.length === 0 ? (
-                <div className="py-5 sm:py-6 text-center text-xs text-slate-400">
+                <div className="py-5 sm:py-6 text-center text-xs text-slate-600">
                   No low-engagement candidates detected
                 </div>
               ) : (
@@ -244,7 +274,7 @@ export default function ListingLeaderboardSection({
                         {item.category}
                       </span>
                       <span className="text-slate-600 font-semibold shrink-0">
-                        {item.views} views · {item.calls + item.whatsapp} leads
+                        {item.views || 0} views · {(item.calls || 0) + (item.whatsapp || 0)} leads
                       </span>
                     </div>
                   </button>
@@ -253,8 +283,8 @@ export default function ListingLeaderboardSection({
             </div>
           </div>
 
-          <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-2.5 sm:mt-4">
-            Identified via GA4 view_item event filtering
+          <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-600 mt-2.5 sm:mt-4">
+            Based on views and inquiries
           </div>
         </div>
       </div>
@@ -267,6 +297,6 @@ export default function ListingLeaderboardSection({
         timeRange={timeRange}
         hideVisitorsTab={hideVisitorsTab}
       />
-    </div>
+    </section>
   );
 }

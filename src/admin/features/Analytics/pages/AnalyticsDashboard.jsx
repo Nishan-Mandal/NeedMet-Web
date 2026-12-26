@@ -1,14 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import ActionHeader from "../../../Components/ActionHeader";
 import { useAnalyticsOverview } from "../hooks/useAnalyticsOverview";
-import AnalyticsHeaderSection from "../sections/AnalyticsHeaderSection";
 import ViewerAnalyticsView from "../sections/ViewerAnalyticsView";
 import ListingLeadsView from "../sections/ListingLeadsView";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 
 export default function AnalyticsDashboard({ mode }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   const activeDashboard =
     mode ||
@@ -23,14 +26,23 @@ export default function AnalyticsDashboard({ mode }) {
   };
 
   const {
-    timeRange,
-    setTimeRange,
     analytics,
     loading,
     refreshing,
     error,
     refresh,
   } = useAnalyticsOverview({ enabled: activeDashboard === "viewers" });
+
+  const isLeads = activeDashboard === "leads";
+  const isHealthy = isLeads || analytics?.isLiveFeed;
+
+  const handleRefresh = () => {
+    if (isLeads) {
+      queryClient.invalidateQueries({ queryKey: ["adminListingLeads"] });
+    } else {
+      refresh();
+    }
+  };
 
   if (activeDashboard === "viewers" && loading && !analytics) {
     return (
@@ -66,16 +78,42 @@ export default function AnalyticsDashboard({ mode }) {
 
   return (
     <div className="space-y-4 sm:space-y-6 w-full pb-6 sm:pb-8">
-      {/* 1. Header with Dashboard Switcher, Time Range & Status */}
-      <AnalyticsHeaderSection
-        activeDashboard={activeDashboard}
-        onSwitchDashboard={handleSwitchDashboard}
-        timeRange={timeRange}
-        setTimeRange={setTimeRange}
-        refresh={refresh}
+      {/* 1. Centralized Admin ActionHeader (no duplicate title/subtitle) */}
+      <ActionHeader
+        filters={[
+          { value: "viewers", label: "Viewer Analytics" },
+          { value: "leads", label: "Listing Leads" },
+        ]}
+        activeFilter={activeDashboard}
+        onFilterChange={handleSwitchDashboard}
+        onRefresh={isLeads ? undefined : handleRefresh}
         refreshing={refreshing}
-        isLiveFeed={analytics?.isLiveFeed}
-      />
+      >
+        <span
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${
+            isHealthy
+              ? "bg-emerald-50 text-emerald-800 border border-emerald-200/80"
+              : "bg-amber-50 text-amber-800 border border-amber-200/80"
+          }`}
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              isHealthy ? "bg-emerald-600" : "bg-amber-500"
+            }`}
+            aria-hidden="true"
+          />
+          <span>
+            {isLeads ? "Live" : analytics?.isLiveFeed ? "Connected" : "Setup needed"}
+            <span className="hidden sm:inline">
+              {isLeads
+                ? " · Visitor leads"
+                : analytics?.isLiveFeed
+                ? " · Traffic & Search"
+                : " · Source access required"}
+            </span>
+          </span>
+        </span>
+      </ActionHeader>
 
       {error && activeDashboard === "viewers" && (
         <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm">
@@ -100,25 +138,47 @@ export default function AnalyticsDashboard({ mode }) {
         const allErrors = [...ga4Errors, ...algoliaErrors];
         if (allErrors.length === 0) return null;
         return (
-          <div className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5 sm:space-y-2 text-xs">
-            <div className="flex items-center gap-2 font-bold text-xs sm:text-sm">
-              <AlertCircle size={15} className="shrink-0 text-amber-600 sm:w-4 sm:h-4" />
-              <span>Analytics source diagnostics ({allErrors.length} issue{allErrors.length > 1 ? "s" : ""})</span>
-            </div>
-            <ul className="list-disc pl-4 sm:pl-5 space-y-1 font-mono text-[11px] m-0">
-              {allErrors.map((msg, idx) => (
-                <li key={idx} className="break-words">{msg}</li>
-              ))}
-            </ul>
+          <div className="rounded-xl sm:rounded-2xl bg-amber-50/90 border border-amber-200/90 text-amber-950 text-xs overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowDiagnostics((prev) => !prev)}
+              aria-expanded={showDiagnostics}
+              className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 text-left hover:bg-amber-100/50 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertCircle size={15} className="shrink-0 text-amber-700" />
+                <span className="font-semibold text-xs sm:text-[13px] truncate">
+                  Some live traffic reports are unavailable ({allErrors.length} configuration{" "}
+                  {allErrors.length === 1 ? "issue" : "issues"})
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 whitespace-nowrap shrink-0">
+                <span>{showDiagnostics ? "Hide details" : "Show details"}</span>
+                {showDiagnostics ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </span>
+            </button>
+
+            {showDiagnostics && (
+              <div className="px-3.5 sm:px-4 pb-3 pt-1 border-t border-amber-200/70 space-y-1.5">
+                <p className="text-[11px] text-amber-900/90 m-0">
+                  Grant the analytics service account access to your GA4 property and configure the Algolia analytics key in Cloud Functions to populate live charts.
+                </p>
+                <ul className="list-disc pl-4 sm:pl-5 space-y-1 font-mono text-[11px] text-amber-950 m-0">
+                  {allErrors.map((msg, idx) => (
+                    <li key={idx} className="break-words">{msg}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         );
       })()}
 
       {/* 2. Active Dashboard View */}
       {activeDashboard === "leads" ? (
-        <ListingLeadsView timeRange={timeRange} />
+        <ListingLeadsView />
       ) : (
-        <ViewerAnalyticsView analytics={analytics} timeRange={timeRange} />
+        <ViewerAnalyticsView />
       )}
     </div>
   );

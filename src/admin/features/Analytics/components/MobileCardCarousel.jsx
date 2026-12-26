@@ -132,7 +132,7 @@ export default function MobileCardCarousel({
                 aria-selected={isActive}
                 aria-label={`Go to card ${idx + 1} of ${slides.length}`}
                 onClick={() => scrollToSlide(idx)}
-                className="py-1.5 px-1 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5c3e]/40 rounded-full"
+                className="min-w-[28px] min-h-[28px] p-1.5 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f5c3e]/40 rounded-full"
               >
                 <span
                   className={`block h-1.5 rounded-full transition-all duration-200 ${

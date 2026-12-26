@@ -40,27 +40,38 @@ export default function DonutPieChart({
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
-  // Build segments with offsets
-  let accumulatedPercent = 0;
-  const segments = data.map((item, index) => {
-    const rawVal = Number(item.value || item.count) || 0;
-    const pct = item.percentage != null ? Number(item.percentage) : totalValue > 0 ? (rawVal / totalValue) * 100 : 0;
-    const strokeDasharray = `${(pct / 100) * circumference} ${circumference}`;
-    const strokeDashoffset = -((accumulatedPercent / 100) * circumference);
-    accumulatedPercent += pct;
+  // Build segments with cumulative offsets
+  const { segments } = data.reduce(
+    (state, item, index) => {
+      const rawVal = Number(item.value || item.count) || 0;
+      const pct =
+        item.percentage != null
+          ? Number(item.percentage)
+          : totalValue > 0
+          ? (rawVal / totalValue) * 100
+          : 0;
+      const strokeDasharray = `${(pct / 100) * circumference} ${circumference}`;
+      const strokeDashoffset = -((state.offset / 100) * circumference);
+      const color = item.color || DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
 
-    const color = item.color || DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
-
-    return {
-      ...item,
-      rawVal,
-      pct: Number(pct.toFixed(1)),
-      strokeDasharray,
-      strokeDashoffset,
-      color,
-      index,
-    };
-  });
+      return {
+        offset: state.offset + pct,
+        segments: [
+          ...state.segments,
+          {
+            ...item,
+            rawVal,
+            pct: Number(pct.toFixed(1)),
+            strokeDasharray,
+            strokeDashoffset,
+            color,
+            index,
+          },
+        ],
+      };
+    },
+    { offset: 0, segments: [] }
+  );
 
   const activeSegment = activeIndex != null ? segments[activeIndex] : null;
   const toggleActiveIndex = (idx) => {

@@ -6,17 +6,55 @@ import TimeRangePills from "../components/TimeRangePills";
 
 export default function SearchPerformanceSection({
   search = {},
-  timeRange,
+  timeRange = "30d",
   onTimeRangeChange,
+  isFetching = false,
+  error = null,
+  onRetry,
 }) {
   const topQueries = search.topQueries || [];
   const zeroResultQueries = search.zeroResultQueries || [];
   const dailyTrends = search.dailyTrends || [];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-      {/* 1. Top Search Queries (2 columns on large screens) */}
-      <div className="lg:col-span-2 p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+    <section className="space-y-2.5 sm:space-y-3" aria-label="Search Performance">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-slate-900 m-0">
+            Search Performance & Unmet Demand
+          </h3>
+          <p className="text-[11px] sm:text-xs text-slate-600 m-0 truncate">
+            Keywords, click-through rates, and zero-result searches
+          </p>
+        </div>
+        {onTimeRangeChange && (
+          <TimeRangePills
+            value={timeRange}
+            onChange={onTimeRangeChange}
+            loading={isFetching}
+            ariaLabel="Search performance date range"
+          />
+        )}
+      </div>
+
+      {error && (
+        <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-2">
+          <span className="truncate">{error}</span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="font-semibold underline underline-offset-2 shrink-0 cursor-pointer"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        {/* 1. Top Search Queries (2 columns on large screens) */}
+        <div className="lg:col-span-2 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 mb-3 sm:mb-4 flex-wrap">
             <div className="flex items-center gap-2 min-w-0">
@@ -27,30 +65,21 @@ export default function SearchPerformanceSection({
                 <h3 className="text-sm font-bold text-slate-900 m-0">
                   Most Searched Keywords & CTR
                 </h3>
-                <p className="text-[11px] sm:text-xs text-slate-500 m-0">
-                  Telemetry captured via Algolia Search API
+                <p className="text-[11px] sm:text-xs text-slate-600 m-0">
+                  Top terms visitors searched for
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] sm:text-xs font-semibold text-slate-500">
-                {topQueries.length} Keywords
-              </span>
-              {onTimeRangeChange && (
-                <TimeRangePills
-                  value={timeRange}
-                  onChange={onTimeRangeChange}
-                  size="xs"
-                />
-              )}
-            </div>
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-600">
+              {topQueries.length} Keywords
+            </span>
           </div>
 
           {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider text-[10px] sm:text-xs">
+                <tr className="border-b border-slate-200/80 text-slate-600 font-semibold uppercase tracking-wider text-[10.5px] sm:text-xs">
                   <th className="pb-2 pr-2 font-medium">Keyword</th>
                   <th className="pb-2 px-1.5 font-medium text-right whitespace-nowrap">Searches</th>
                   <th className="pb-2 px-1.5 font-medium text-right whitespace-nowrap">Clicks</th>
@@ -60,8 +89,8 @@ export default function SearchPerformanceSection({
               <tbody className="divide-y divide-slate-100">
                 {topQueries.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-6 sm:py-8 text-center text-xs text-slate-400">
-                      No search query telemetry available yet.
+                    <td colSpan={4} className="py-6 sm:py-8 text-center text-xs text-slate-600">
+                      No search query data available yet.
                     </td>
                   </tr>
                 ) : (
@@ -139,7 +168,7 @@ export default function SearchPerformanceSection({
 
           <div className="divide-y divide-slate-100 sm:divide-y-0 sm:space-y-2.5">
             {zeroResultQueries.length === 0 ? (
-              <div className="py-5 sm:p-4 sm:rounded-xl sm:bg-slate-50 sm:border sm:border-slate-200/60 text-center text-xs text-slate-400">
+              <div className="py-6 text-center text-xs text-slate-600">
                 No zero-result searches recorded.
               </div>
             ) : (
@@ -167,10 +196,11 @@ export default function SearchPerformanceSection({
           </div>
         </div>
 
-        <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-2 sm:mt-0">
-          Source: Algolia Analytics (`/2/searches/noResults`)
+        <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-600 mt-2 sm:mt-0">
+          Searches with zero matching businesses
         </div>
       </div>
     </div>
+    </section>
   );
 }

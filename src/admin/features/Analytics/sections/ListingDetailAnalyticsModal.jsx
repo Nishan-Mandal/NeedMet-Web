@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   X,
   Store,
@@ -54,21 +55,33 @@ export default function ListingDetailAnalyticsModal({
   hideVisitorsTab = false,
 }) {
   const [activeTab, setActiveTab] = useState("overview"); // 'overview' | 'visitors'
-  const [visitors, setVisitors] = useState([]);
-  const [loadingVisitors, setLoadingVisitors] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
 
   const listingId = listing?.id || listing?.listingId;
 
+  const {
+    data: visitors = [],
+    isLoading: loadingVisitors,
+    isFetching: refreshingVisitors,
+    refetch: refetchVisitors,
+  } = useQuery({
+    queryKey: ["listingDetailVisitors", listingId],
+    queryFn: () => getVisitsByListing(listingId, { limitCount: 50 }),
+    enabled: Boolean(isOpen && listingId && !hideVisitorsTab && activeTab === "visitors"),
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
   useEffect(() => {
-    if (isOpen && listingId && activeTab === "visitors") {
-      setLoadingVisitors(true);
-      getVisitsByListing(listingId, { limitCount: 50 })
-        .then((data) => setVisitors(data))
-        .catch((err) => console.warn("[ListingVisitors] Error:", err))
-        .finally(() => setLoadingVisitors(false));
-    }
-  }, [isOpen, listingId, activeTab]);
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !listing) return null;
 
@@ -90,6 +103,9 @@ export default function ListingDetailAnalyticsModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="listing-detail-modal-title"
       onClick={onClose}
     >
       <div
@@ -104,7 +120,10 @@ export default function ListingDetailAnalyticsModal({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base sm:text-xl font-bold font-heading text-slate-900 m-0 truncate">
+                <h2
+                  id="listing-detail-modal-title"
+                  className="text-base sm:text-xl font-bold font-heading text-slate-900 m-0 truncate"
+                >
                   {listing.name}
                 </h2>
                 {listing.isVerified && (
@@ -136,6 +155,7 @@ export default function ListingDetailAnalyticsModal({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Close modal"
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
             >
               <X size={18} />
@@ -311,15 +331,15 @@ export default function ListingDetailAnalyticsModal({
             type="button"
             onClick={() => {
               if (!listingId) return;
-              setLoadingVisitors(true);
-              getVisitsByListing(listingId, { limitCount: 50 })
-                .then((data) => setVisitors(data))
-                .finally(() => setLoadingVisitors(false));
+              refetchVisitors();
             }}
-            disabled={loadingVisitors}
+            disabled={loadingVisitors || refreshingVisitors}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs text-slate-700 font-semibold cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw size={12} className={loadingVisitors ? "animate-spin text-[#0f5c3e]" : ""} />
+            <RefreshCw
+              size={12}
+              className={loadingVisitors || refreshingVisitors ? "animate-spin text-[#0f5c3e]" : ""}
+            />
             <span>Refresh</span>
           </button>
         </div>
