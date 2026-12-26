@@ -45,6 +45,7 @@ export default function ArticleProgressBar() {
     <div
       className="fixed top-0 left-0 right-0 h-1 z-[99999] bg-transparent pointer-events-none"
       role="progressbar"
+      aria-label="Article reading progress"
       aria-valuenow={Math.round(scrollProgress)}
       aria-valuemin="0"
       aria-valuemax="100"

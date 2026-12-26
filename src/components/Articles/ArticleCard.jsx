@@ -132,35 +132,37 @@ export default function ArticleCard({ article }) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none" />
         </Link>
 
-        {/* Top-Left: Sleek Floating Glassmorphic Like & Share Pill */}
+        {/* Top-Left: Sleek Floating Glassmorphic Like & Share Pill (28px+ touch targets) */}
         <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 pointer-events-auto">
-          <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/55 hover:bg-black/70 backdrop-blur-md text-white border border-white/20 shadow-xs transition-all duration-200">
+          <div className="inline-flex items-center rounded-full bg-black/60 hover:bg-black/75 backdrop-blur-md text-white border border-white/20 shadow-xs transition-all duration-200 px-1">
             {/* Like Button */}
             <button
               type="button"
               onClick={handleToggleLike}
               disabled={toggleLikeMutation.isPending}
-              className={`inline-flex items-center gap-1 text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors active:scale-90 ${
-                isLiked ? "text-rose-400" : "text-white/90 hover:text-rose-300"
+              className={`inline-flex items-center justify-center gap-1 min-w-[32px] min-h-[28px] px-2 text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors active:scale-90 ${
+                isLiked ? "text-rose-300" : "text-white/95 hover:text-rose-300"
               }`}
               title={isLiked ? "Unlike guide" : "Like guide"}
             >
-              <i className={`${isLiked ? "fa-solid fa-heart text-rose-400 scale-110" : "fa-regular fa-heart"} text-[10px] sm:text-xs transition-transform`}></i>
-              <span className="text-[10px] sm:text-[11px] leading-none">{article.likesCount || 0}</span>
+              <i className={`${isLiked ? "fa-solid fa-heart text-rose-300 scale-110" : "fa-regular fa-heart"} text-[11px] sm:text-xs transition-transform`} aria-hidden="true"></i>
+              <span className="text-[10.5px] sm:text-[11px] leading-none">{article.likesCount || 0}</span>
+              <span className="sr-only">{isLiked ? "likes, unlike guide" : "likes, like guide"}</span>
             </button>
 
-            <div className="w-px h-2.5 sm:h-3 bg-white/30" />
+            <div className="w-px h-3 bg-white/30" />
 
             {/* Share Button */}
             <button
               type="button"
               onClick={handleShare}
-              className={`text-[10px] sm:text-xs cursor-pointer transition-colors active:scale-90 ${
-                copied ? "text-accent-emerald" : "text-white/90 hover:text-primary-light"
+              aria-label={copied ? "Link copied" : "Share article"}
+              className={`inline-flex items-center justify-center min-w-[28px] min-h-[28px] px-1.5 text-[11px] sm:text-xs cursor-pointer transition-colors active:scale-90 ${
+                copied ? "text-accent-emerald" : "text-white/95 hover:text-emerald-300"
               }`}
               title={copied ? "Link Copied!" : "Share article"}
             >
-              <i className={`fa-solid ${copied ? "fa-check text-accent-emerald" : "fa-share-nodes"} text-[10px] sm:text-[11px]`}></i>
+              <i className={`fa-solid ${copied ? "fa-check text-accent-emerald" : "fa-share-nodes"} text-[11px] sm:text-xs`}></i>
             </button>
           </div>
         </div>

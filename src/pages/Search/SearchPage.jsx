@@ -55,7 +55,7 @@ function SearchContent() {
             <MobileFilterDrawer />
 
             {/* Results Feed Column */}
-            <main className="flex-1 min-w-0 w-full space-y-5">
+            <div className="flex-1 min-w-0 w-full space-y-5">
               <SearchResultsMetaBar />
               <ActiveFiltersBar />
 
@@ -74,7 +74,7 @@ function SearchContent() {
                   <SearchPagination />
                 </>
               )}
-            </main>
+            </div>
           </div>
         </div>
       )}

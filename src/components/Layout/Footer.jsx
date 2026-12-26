@@ -20,7 +20,7 @@ export default function Footer() {
     <footer className="bg-primary py-[22px] px-[35px] pb-4 max-[992px]:py-5 max-[992px]:px-5 max-[992px]:pb-4 max-[576px]:py-[18px] max-[576px]:px-4 max-[576px]:pb-[14px] font-primary">
       <div className="max-w-[1400px] mx-auto">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3.5 max-[576px]:flex-col max-[576px]:gap-3.5">
-          <p className="m-0 text-[13px] text-white/65 text-center sm:text-left">
+          <p className="m-0 text-[13px] text-white/85 text-center sm:text-left">
             © 2026 NeedMet. All rights reserved.
           </p>
 
@@ -44,7 +44,7 @@ export default function Footer() {
               <Link
                 key={link.to}
                 to={link.to}
-                className="text-[13px] text-white/65 hover:text-white transition-colors duration-200 no-underline"
+                className="text-[13px] text-white/85 hover:text-white transition-colors duration-200 no-underline"
               >
                 {link.label}
               </Link>

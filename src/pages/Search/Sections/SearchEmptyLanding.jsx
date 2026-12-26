@@ -15,6 +15,7 @@ export default function SearchEmptyLanding() {
 
   return (
     <div className="w-full  max-w-9xl mx-auto px-4 sm:px-6 py-10 flex flex-col items-center overflow-hidden">
+      <h1 className="sr-only">Search Verified Local Businesses and Services</h1>
       <div className="w-full max-w-full overflow-hidden">
         <TrendingSearches />
       </div>

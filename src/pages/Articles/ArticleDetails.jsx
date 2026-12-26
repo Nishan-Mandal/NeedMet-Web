@@ -111,6 +111,15 @@ function formatArticleContent(articleSource) {
     }
   );
 
+  // 8b. Ensure generated GFM task-list checkboxes have an accessible label
+  parsedHtml = parsedHtml.replace(
+    /<input\b([^>]*type=["']checkbox["'][^>]*)>/gi,
+    (match, attrs) =>
+      /aria-label=/i.test(attrs)
+        ? match
+        : `<input aria-label="Checklist item"${attrs}>`
+  );
+
   return parsedHtml.trim();
 }
 
@@ -157,7 +166,7 @@ function FeedbackCard({
             isPending ? "opacity-70 cursor-not-allowed" : "cursor-pointer"
           } ${
             isLiked
-              ? "bg-rose-500 hover:bg-rose-600 text-white shadow-xs"
+              ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
               : "bg-surface-container-low hover:bg-rose-50 text-text hover:text-rose-600 border border-border/80"
           }`}
         >
@@ -482,9 +491,10 @@ export default function ArticleDetails() {
         className={`fixed bottom-[80px] md:bottom-6 left-1/2 -translate-x-1/2 z-[9990] transition-all duration-300 ease-out ${
           showFloatingShare
             ? "opacity-100 translate-y-0 pointer-events-auto"
-            : "opacity-0 translate-y-8 pointer-events-none"
+            : "opacity-0 translate-y-8 pointer-events-none invisible"
         }`}
         aria-hidden={!showFloatingShare}
+        inert={!showFloatingShare}
       >
         <div className="flex items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white/95 backdrop-blur-md border border-border/80 shadow-[0_8px_30px_rgba(0,0,0,0.12)]">
           {/* Like Button for small devices */}
@@ -496,8 +506,8 @@ export default function ArticleDetails() {
               toggleLikeMutation.isPending ? "opacity-70 cursor-not-allowed" : "cursor-pointer active:scale-95"
             } ${
               isLiked
-                ? "bg-rose-500 hover:bg-rose-600 text-white shadow-xs"
-                : "bg-surface-container-low hover:bg-rose-50 text-text hover:text-rose-600 border border-border/80"
+                ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+                : "bg-surface-container-low hover:bg-rose-50 text-text hover:text-rose-700 border border-border/80"
             }`}
             title={isLiked ? "Unlike guide" : userLoggedIn ? "Like this guide" : "Log in to like this guide"}
           >
@@ -603,7 +613,7 @@ export default function ArticleDetails() {
                         toggleLikeMutation.isPending ? "opacity-70 cursor-not-allowed" : "cursor-pointer"
                       } ${
                         isLiked
-                          ? "bg-rose-500 hover:bg-rose-600 text-white shadow-xs"
+                          ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
                           : "bg-surface-container-low hover:bg-rose-50 text-text hover:text-rose-600 border border-border/80"
                       }`}
                       title={isLiked ? "Unlike guide" : userLoggedIn ? "Like this guide" : "Log in to like this guide"}
@@ -693,7 +703,7 @@ export default function ArticleDetails() {
                   <i className="fa-solid fa-flag-checkered text-primary"></i>
                   <span>End of Guide</span>
                 </span>
-                <span className="text-[11px] text-text-secondary/70">
+                <span className="text-[11px] text-slate-600">
                   {article.readingTime || 4} min read completed
                 </span>
               </div>

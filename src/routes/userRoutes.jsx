@@ -2,15 +2,12 @@ import { lazy } from "react";
 import { ListingDetails } from "../pages";
 
 const AddListing = lazy(() => import("../pages/AddListing.jsx"));
+const ProfilePage = lazy(() => import("../pages/Profile/ProfilePage.jsx"));
 
 export const userRoutes = [
   {
     path: "profile",
-    element: (
-      <div className="min-h-[50vh] flex items-center justify-center p-8 text-center text-lg font-medium text-slate-700">
-        Profile Page
-      </div>
-    ),
+    element: <ProfilePage />,
   },
   {
     path: "contribute/listing",

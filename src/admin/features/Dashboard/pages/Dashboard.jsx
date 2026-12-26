@@ -43,8 +43,15 @@ export default function Dashboard() {
         </div>
       )}
 
+      {!error && stats?.warnings?.length > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 flex items-start gap-3 text-sm">
+          <AlertTriangle size={18} className="shrink-0 text-amber-600 mt-0.5" />
+          <span>{stats.warnings.join(" ")}</span>
+        </div>
+      )}
+
       {/* KPI Metrics Cards Section */}
-      <DashboardKpiSection stats={stats} />
+      <DashboardKpiSection stats={stats} loading={loading} />
 
       {/* Quick Action Hub Operations */}
       <QuickActionHub />

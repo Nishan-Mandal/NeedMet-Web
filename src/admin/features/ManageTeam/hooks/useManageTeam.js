@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getHomeTeamMembers,
-  saveTeamMembers,
+  addTeamMember,
+  updateTeamMember,
   toggleTeamMemberStatus,
   reorderTeamMembers,
   deleteTeamMember,
@@ -103,6 +104,10 @@ export function useManageTeam() {
   }, [team, searchQuery, statusFilter]);
 
   const handleOpenCreate = () => {
+    if (loading || !docId) {
+      setErrorMsg("Please wait for team data to finish loading before adding a member.");
+      return;
+    }
     setEditingMember(null);
     setPendingPhotoFile(null);
     setErrorMsg("");
@@ -166,21 +171,16 @@ export function useManageTeam() {
         photo: finalPhotoUrl,
       };
 
-      let updatedItems = [...team];
-
-      if (editingMember) {
-        updatedItems = updatedItems.map((m) =>
-          m.id === editingMember.id ? { ...m, ...memberPayload } : m
-        );
-      } else {
-        updatedItems.push({
-          ...memberPayload,
-          id: `team_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-          order: team.length,
-        });
-      }
-
-      const saved = await saveTeamMembers({ docId, items: updatedItems });
+      const saved = editingMember
+        ? await updateTeamMember({
+            docId,
+            memberId: editingMember.id,
+            updates: memberPayload,
+          })
+        : await addTeamMember({
+            docId,
+            member: memberPayload,
+          });
       setTeam(saved);
       invalidateHomepageCache();
       handleCloseModal();
@@ -203,7 +203,6 @@ export function useManageTeam() {
       const newStatus = member.isActive === false;
       const updated = await toggleTeamMemberStatus({
         docId,
-        items: team,
         memberId: member.id,
         newStatus,
       });
@@ -257,7 +256,6 @@ export function useManageTeam() {
       setErrorMsg("");
       const updated = await deleteTeamMember({
         docId,
-        items: team,
         memberId: deleteTarget.id,
       });
       setTeam(updated);

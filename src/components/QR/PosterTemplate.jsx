@@ -101,11 +101,11 @@ export default function SriSaiPoster({ listing = {}, qrImage }) {
       <div className="absolute inset-0 pointer-events-none">
         {/* BUSINESS NAME */}
         <div className="absolute top-[19.5%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[82%] flex items-center justify-center text-center">
-          <h1
-            className={`${nameH1Class} text-white font-black tracking-tight leading-[1.12] text-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]`}
+          <h2
+            className={`${nameH1Class} m-0 text-white font-black tracking-tight leading-[1.12] text-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]`}
           >
             {listing?.name}
-          </h1>
+          </h2>
         </div>
 
         {/* CATEGORY (INSIDE GOLDEN PILL) */}

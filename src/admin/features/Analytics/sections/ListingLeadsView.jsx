@@ -1,42 +1,27 @@
 import React, { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import {
   Users,
   Phone,
-  MessageSquare,
-  Navigation,
-  Globe,
-  Share2,
-  Eye,
-  Search,
   Filter,
-  RefreshCw,
-  ExternalLink,
-  Copy,
-  Check,
-  Clock,
-  ShieldCheck,
   UserCheck,
-  UserX,
   Download,
-  ChevronDown,
-  ChevronRight,
   Store,
   Calendar,
-  List,
-  Layers,
-  Route,
   AlertCircle,
+  ArrowRight,
+  Loader2,
 } from "lucide-react";
+import ActionHeader from "../../../Components/ActionHeader";
 import KpiCard from "../../../Components/KpiCard";
+import MobileCardCarousel from "../components/MobileCardCarousel";
 import TimeRangePills from "../components/TimeRangePills";
-import {
-  getRecentVisits,
-  getVisitsByUser,
-} from "../../../../services/firebase/firestore/visitTrackingService";
+import { getPaginatedVisits } from "../../../../services/firebase/firestore/visitTrackingService";
 import { exportLeadsToCsv } from "../utils/csvExport";
 
+const PAGE_SIZE = 50;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const LEAD_ACTION_SET = new Set([
   "phone",
   "whatsapp",
@@ -46,10 +31,8 @@ const LEAD_ACTION_SET = new Set([
 ]);
 
 function getRelativeTime(date) {
-  if (!date) return "—";
-  const now = new Date();
-  const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
-
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "—";
+  const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
   if (diffSec < 45) return "Just now";
   if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
   if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
@@ -63,160 +46,90 @@ function getRelativeTime(date) {
   });
 }
 
-function formatFullDate(date) {
-  if (!date) return "—";
-  return date.toLocaleDateString("en-IN", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function renderActionBadges(actions = []) {
-  const list = Array.isArray(actions) && actions.length > 0 ? actions : ["view"];
-  return (
-    <div className="flex items-center gap-1.5 flex-wrap">
-      {list.map((act, i) => {
-        switch (act) {
-          case "phone":
-            return (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
-              >
-                <Phone size={10} /> Call
-              </span>
-            );
-          case "whatsapp":
-            return (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#e8f5ee] text-[#0f5c3e] border border-emerald-300"
-              >
-                <MessageSquare size={10} /> WhatsApp
-              </span>
-            );
-          case "directions":
-            return (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200"
-              >
-                <Navigation size={10} /> Directions
-              </span>
-            );
-          case "website":
-            return (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200"
-              >
-                <Globe size={10} /> Website
-              </span>
-            );
-          case "share":
-            return (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
-              >
-                <Share2 size={10} /> Shared
-              </span>
-            );
-          default:
-            return (
-              <span
-                key={i}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200"
-              >
-                <Eye size={10} /> Viewed
-              </span>
-            );
-        }
-      })}
-    </div>
-  );
+function getDateBounds(dateWindow, customFrom, customTo) {
+  const now = Date.now();
+  if (dateWindow === "7d") {
+    return { startDate: new Date(now - 7 * DAY_MS), endDate: null };
+  }
+  if (dateWindow === "30d") {
+    return { startDate: new Date(now - 30 * DAY_MS), endDate: null };
+  }
+  if (dateWindow === "90d") {
+    return { startDate: new Date(now - 90 * DAY_MS), endDate: null };
+  }
+  if (dateWindow === "custom") {
+    const startDate = customFrom ? new Date(`${customFrom}T00:00:00`) : null;
+    const endDate = customTo ? new Date(`${customTo}T23:59:59.999`) : null;
+    return { startDate, endDate };
+  }
+  return { startDate: null, endDate: null };
 }
 
 /**
- * Listing Leads Dashboard (Visitor Details & Lead Management)
- * Strictly houses individual visitor records organized listing-wise with search,
- * date/listing/action filters, and per-listing or full CSV/Excel export.
+ * Listing Leads Overview (`/admin/analytics/leads`).
+ * Compact listing-level summary with transparent ActionHeader.
+ * Clicking "View Leads" opens the dedicated detail page `/admin/analytics/leads/:listingId`.
  */
-export default function ListingLeadsView({ timeRange = "30d" }) {
-  const [prevGlobalRange, setPrevGlobalRange] = useState(timeRange);
-  const [dateWindow, setDateWindow] = useState(timeRange); // "7d" | "30d" | "90d" | "all" | "custom"
-  if (prevGlobalRange !== timeRange) {
-    setPrevGlobalRange(timeRange);
-    setDateWindow(timeRange);
-  }
+export default function ListingLeadsView() {
+  const navigate = useNavigate();
 
+  const [dateWindow, setDateWindow] = useState("30d"); // "7d" | "30d" | "90d" | "all" | "custom"
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedListingId, setSelectedListingId] = useState("all");
   const [visitorType, setVisitorType] = useState("all"); // "all" | "authenticated" | "guest"
-  const [actionFilter, setActionFilter] = useState("all"); // "all" | "leads_only" | "phone" | "whatsapp" | "directions" | "website" | "share"
-  const [viewMode, setViewMode] = useState("grouped"); // "grouped" | "table" | "journey"
-  const [collapsedListings, setCollapsedListings] = useState({});
-  const [copiedId, setCopiedId] = useState(null);
+  const [actionFilter, setActionFilter] = useState("all");
 
-  // User Journey Lookup state
-  const [journeyQuery, setJourneyQuery] = useState("");
-  const [journeyResults, setJourneyResults] = useState([]);
-  const [journeyLoading, setJourneyLoading] = useState(false);
+  const { startDate, endDate } = useMemo(
+    () => getDateBounds(dateWindow, customFrom, customTo),
+    [dateWindow, customFrom, customTo]
+  );
 
-  // Single cached Firestore fetch for visitor leads (reused across all filters & exports)
   const {
-    data: visits = [],
+    data,
     isLoading: loading,
     isFetching: refreshing,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
     error: visitsError,
     refetch,
-  } = useQuery({
-    queryKey: ["adminListingLeads"],
-    queryFn: () => getRecentVisits({ limitCount: 250, filterType: "all", throwOnError: true }),
+  } = useInfiniteQuery({
+    queryKey: [
+      "adminListingLeadsOverview",
+      {
+        visitorType,
+        dateWindow,
+        customFrom: dateWindow === "custom" ? customFrom : "",
+        customTo: dateWindow === "custom" ? customTo : "",
+      },
+    ],
+    initialPageParam: null,
+    queryFn: ({ pageParam }) =>
+      getPaginatedVisits({
+        limitCount: PAGE_SIZE,
+        lastDoc: pageParam,
+        visitorType,
+        startDate,
+        endDate,
+        throwOnError: true,
+      }),
+    getNextPageParam: (lastPage) =>
+      lastPage?.hasMore ? lastPage.lastDoc : undefined,
     staleTime: 2 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
     retry: false,
+    refetchOnWindowFocus: false,
   });
 
-  const copyToClipboard = (text, id) => {
-    if (!text) return;
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
+  const visits = useMemo(
+    () => (data?.pages || []).flatMap((page) => page.visits || []),
+    [data]
+  );
 
-  // Unique listings dropdown options
-  const listingOptions = useMemo(() => {
-    const map = new Map();
-    visits.forEach((v) => {
-      if (!v.listingId) return;
-      if (!map.has(v.listingId)) {
-        map.set(v.listingId, v.listingName || v.listingId);
-      }
-    });
-    return Array.from(map.entries())
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [visits]);
-
-  // Apply all filters in memory (0 extra DB reads)
   const filteredVisits = useMemo(() => {
-    const now = Date.now();
-    const dayMs = 24 * 60 * 60 * 1000;
-
+    const q = searchQuery.toLowerCase().trim();
     return visits.filter((v) => {
-      if (selectedListingId !== "all" && v.listingId !== selectedListingId) {
-        return false;
-      }
-
-      if (visitorType === "authenticated" && !v.isAuthenticated) return false;
-      if (visitorType === "guest" && v.isAuthenticated) return false;
-
       const actions = Array.isArray(v.actions) ? v.actions : ["view"];
       if (actionFilter === "leads_only") {
         if (!actions.some((a) => LEAD_ACTION_SET.has(a))) return false;
@@ -224,48 +137,19 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
         if (!actions.includes(actionFilter)) return false;
       }
 
-      // Date filter
-      const visitTime = v.visitedAt instanceof Date ? v.visitedAt.getTime() : 0;
-      if (dateWindow === "7d" && now - visitTime > 7 * dayMs) return false;
-      if (dateWindow === "30d" && now - visitTime > 30 * dayMs) return false;
-      if (dateWindow === "90d" && now - visitTime > 90 * dayMs) return false;
-      if (dateWindow === "custom") {
-        if (customFrom) {
-          const fromMs = new Date(customFrom).setHours(0, 0, 0, 0);
-          if (visitTime < fromMs) return false;
-        }
-        if (customTo) {
-          const toMs = new Date(customTo).setHours(23, 59, 59, 999);
-          if (visitTime > toMs) return false;
-        }
-      }
-
-      // Text search (visitor name, phone, listing name, visitorId)
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+      if (q) {
         const matches =
-          (v.userName && v.userName.toLowerCase().includes(q)) ||
-          (v.userPhone && v.userPhone.includes(q)) ||
           (v.listingName && v.listingName.toLowerCase().includes(q)) ||
           (v.listingId && v.listingId.toLowerCase().includes(q)) ||
-          (v.visitorId && v.visitorId.toLowerCase().includes(q));
+          (v.userName && v.userName.toLowerCase().includes(q)) ||
+          (v.userPhone && v.userPhone.includes(q));
         if (!matches) return false;
       }
 
       return true;
     });
-  }, [
-    visits,
-    selectedListingId,
-    visitorType,
-    actionFilter,
-    dateWindow,
-    customFrom,
-    customTo,
-    searchQuery,
-  ]);
+  }, [visits, actionFilter, searchQuery]);
 
-  // Group filtered visits listing-wise
   const groupedListings = useMemo(() => {
     const groups = new Map();
 
@@ -275,21 +159,22 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
         groups.set(key, {
           listingId: key,
           listingName: v.listingName || "Unknown Listing",
-          records: [],
+          totalVisits: 0,
           uniqueVisitorKeys: new Set(),
-          contactableCount: 0,
+          phoneClicks: 0,
           leadActionCount: 0,
+          contactableCount: 0,
           latestVisit: v.visitedAt,
         });
       }
 
       const g = groups.get(key);
-      g.records.push(v);
+      const actions = Array.isArray(v.actions) ? v.actions : [];
+      g.totalVisits += 1;
       g.uniqueVisitorKeys.add(v.userId || v.visitorId || v.id);
+      if (actions.includes("phone")) g.phoneClicks += 1;
+      if (actions.some((a) => LEAD_ACTION_SET.has(a))) g.leadActionCount += 1;
       if (v.userPhone) g.contactableCount += 1;
-      if ((v.actions || []).some((a) => LEAD_ACTION_SET.has(a))) {
-        g.leadActionCount += 1;
-      }
       if (v.visitedAt && (!g.latestVisit || v.visitedAt > g.latestVisit)) {
         g.latestVisit = v.visitedAt;
       }
@@ -300,711 +185,363 @@ export default function ListingLeadsView({ timeRange = "30d" }) {
         ...g,
         uniqueVisitors: g.uniqueVisitorKeys.size,
       }))
-      .sort((a, b) => b.records.length - a.records.length);
+      .sort((a, b) => b.totalVisits - a.totalVisits);
   }, [filteredVisits]);
 
-  // Summary KPIs computed in-memory
   const summaryStats = useMemo(() => {
     const uniqueVisitors = new Set();
-    let contactable = 0;
+    let phoneClicks = 0;
     let withLeadActions = 0;
+    let contactable = 0;
 
     filteredVisits.forEach((v) => {
+      const actions = Array.isArray(v.actions) ? v.actions : [];
       uniqueVisitors.add(v.userId || v.visitorId || v.id);
+      if (actions.includes("phone")) phoneClicks += 1;
+      if (actions.some((a) => LEAD_ACTION_SET.has(a))) withLeadActions += 1;
       if (v.userPhone) contactable += 1;
-      if ((v.actions || []).some((a) => LEAD_ACTION_SET.has(a))) {
-        withLeadActions += 1;
-      }
     });
 
     return {
       totalRecords: filteredVisits.length,
       uniqueVisitors: uniqueVisitors.size,
       listingsCount: groupedListings.length,
-      contactable,
+      phoneClicks,
       withLeadActions,
+      contactable,
     };
   }, [filteredVisits, groupedListings.length]);
 
-  const toggleListingCollapse = (listingId) => {
-    setCollapsedListings((prev) => ({
-      ...prev,
-      [listingId]: !prev[listingId],
-    }));
+  const handleOpenListingDetail = (listing) => {
+    navigate(`/admin/analytics/leads/${listing.listingId}`, {
+      state: { listingName: listing.listingName },
+    });
   };
 
-  const handleJourneySearch = async (e) => {
-    e?.preventDefault();
-    if (!journeyQuery.trim()) return;
-    setJourneyLoading(true);
-    try {
-      const res = await getVisitsByUser(journeyQuery.trim());
-      setJourneyResults(res);
-    } catch (err) {
-      console.warn("[ListingLeads] Journey lookup error:", err);
-    } finally {
-      setJourneyLoading(false);
-    }
-  };
-
-  const handleExportAll = () => {
-    const selectedName =
-      selectedListingId !== "all"
-        ? listingOptions.find((l) => l.id === selectedListingId)?.name || "listing"
-        : "all-listings";
-    exportLeadsToCsv(filteredVisits, `needmet-leads-${selectedName}`);
+  const handleExportCsv = () => {
+    exportLeadsToCsv(filteredVisits, "needmet-leads-all-listings");
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       {visitsError && (
-        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-3 text-xs">
-          <AlertCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-bold text-sm m-0">Failed to load Listing Leads from Firestore</p>
+        <div className="p-3 sm:p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-2.5 text-xs">
+          <AlertCircle size={16} className="shrink-0 text-red-600 mt-0.5" />
+          <div className="space-y-1 min-w-0">
+            <p className="font-bold text-xs sm:text-sm m-0">
+              Failed to load Listing Leads from Firestore
+            </p>
             <p className="font-mono break-words m-0">{visitsError.message}</p>
           </div>
         </div>
       )}
 
       {/* 1. Summary KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard
-          title="Total Visitor Leads"
-          value={summaryStats.totalRecords}
-          icon={Users}
-          variant="primary"
-          badgeText={`${summaryStats.withLeadActions} high-intent`}
-          subtitle="Filtered visitor records"
-        />
+      <MobileCardCarousel
+        breakpoint="sm"
+        desktopGridClassName="sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-4"
+        ariaLabel="Listing leads summary metrics"
+      >
+        {[
+          {
+            title: "Total Visits",
+            value: summaryStats.totalRecords,
+            icon: Users,
+            variant: "primary",
+            badgeText: hasNextPage ? `${visits.length}+ loaded` : undefined,
+            subtitle: "Visit sessions in range",
+          },
+          {
+            title: "Unique Visitors",
+            value: summaryStats.uniqueVisitors,
+            icon: UserCheck,
+            variant: "emerald",
+            subtitle: "Distinct people & guests",
+          },
+          {
+            title: "Listings Visited",
+            value: summaryStats.listingsCount,
+            icon: Store,
+            variant: "amber",
+            subtitle: "Businesses with activity",
+          },
+          {
+            title: "Phone Clicks",
+            value: summaryStats.phoneClicks,
+            icon: Phone,
+            variant: "teal",
+            badgeText: `${summaryStats.contactable} with phone`,
+            subtitle: `${summaryStats.withLeadActions} total lead ${
+              summaryStats.withLeadActions === 1 ? "action" : "actions"
+            }`,
+          },
+        ].map((card) => (
+          <KpiCard key={card.title} {...card} compactMobile />
+        ))}
+      </MobileCardCarousel>
 
-        <KpiCard
-          title="Unique Visitors"
-          value={summaryStats.uniqueVisitors}
-          icon={UserCheck}
-          variant="emerald"
-          subtitle="Distinct users & guest tokens"
-        />
+      {/* 2. Transparent ActionHeader (no white card background, no All Leads tab) */}
+      <ActionHeader
+        filters={[
+          { value: "all", label: "All Visitors" },
+          { value: "authenticated", label: "Registered" },
+          { value: "guest", label: "Guests" },
+        ]}
+        activeFilter={visitorType}
+        onFilterChange={setVisitorType}
+        searchPlaceholder="Search listing, visitor, or phone..."
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        onRefresh={() => refetch()}
+        refreshing={refreshing || loading}
+      >
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={filteredVisits.length === 0}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-40 whitespace-nowrap"
+          title="Download currently loaded & filtered visitor leads as CSV"
+        >
+          <Download size={13} />
+          <span>
+            Export CSV ({filteredVisits.length}
+            {hasNextPage ? " loaded" : ""})
+          </span>
+        </button>
+      </ActionHeader>
 
-        <KpiCard
-          title="Listings with Leads"
-          value={summaryStats.listingsCount}
-          icon={Store}
-          variant="amber"
-          subtitle="Businesses with visitor records"
-        />
-
-        <KpiCard
-          title="Contactable Visitors"
-          value={summaryStats.contactable}
-          icon={Phone}
-          variant="teal"
-          subtitle="Records with phone numbers"
-        />
-      </div>
-
-      {/* 2. Controls, Filters & Export Bar */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-4">
-        {/* Top Row: View Mode Switcher + Date Range + Export/Sync */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          {/* View Mode Switcher */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/70 text-xs font-semibold overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setViewMode("grouped")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
-                viewMode === "grouped"
-                  ? "bg-white text-slate-900 shadow-2xs font-bold"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Layers size={13} />
-              <span>Listing-Wise ({groupedListings.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("table")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
-                viewMode === "table"
-                  ? "bg-white text-slate-900 shadow-2xs font-bold"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <List size={13} />
-              <span>All Leads Table</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("journey")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg whitespace-nowrap transition cursor-pointer ${
-                viewMode === "journey"
-                  ? "bg-white text-slate-900 shadow-2xs font-bold"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Route size={13} />
-              <span>User Journey Lookup</span>
-            </button>
-          </div>
-
-          {/* Right Controls: 7D/30D/90D + All/Custom + Export All + Sync */}
-          <div className="flex items-center gap-2 flex-wrap justify-between sm:justify-end">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <TimeRangePills
-                value={
-                  dateWindow === "7d" || dateWindow === "30d" || dateWindow === "90d"
-                    ? dateWindow
-                    : ""
-                }
-                onChange={(val) => setDateWindow(val)}
-                size="sm"
-              />
-              <button
-                type="button"
-                onClick={() => setDateWindow("all")}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                  dateWindow === "all"
-                    ? "bg-[#0f5c3e] text-white border-[#0f5c3e]"
-                    : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900"
-                }`}
-              >
-                All Dates
-              </button>
-              <button
-                type="button"
-                onClick={() => setDateWindow("custom")}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                  dateWindow === "custom"
-                    ? "bg-[#0f5c3e] text-white border-[#0f5c3e]"
-                    : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900"
-                }`}
-              >
-                <Calendar size={11} />
-                <span>Custom</span>
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleExportAll}
-                disabled={filteredVisits.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-40"
-                title="Download filtered visitor leads as Excel-compatible CSV"
-              >
-                <Download size={14} />
-                <span>Export CSV ({filteredVisits.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => refetch()}
-                disabled={refreshing || loading}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer disabled:opacity-50"
-                title="Refresh visitor leads"
-              >
-                <RefreshCw
-                  size={15}
-                  className={refreshing ? "animate-spin text-[#0f5c3e]" : ""}
-                />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Custom Date Pickers (when Custom is active) */}
-        {dateWindow === "custom" && (
-          <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
-            <span className="font-bold text-slate-600">Date Range:</span>
-            <label className="flex items-center gap-1.5 text-slate-600">
-              <span>From</span>
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800"
-              />
-            </label>
-            <label className="flex items-center gap-1.5 text-slate-600">
-              <span>To</span>
-              <input
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800"
-              />
-            </label>
-          </div>
-        )}
-
-        {/* Filter Bar (shown in Grouped & Table modes) */}
-        {viewMode !== "journey" && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {/* Search by Name / Phone / Listing */}
-            <div className="relative">
-              <Search
-                size={15}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search name, phone, or listing..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition"
-              />
-            </div>
-
-            {/* Listing Selector */}
-            <div className="relative">
-              <Store
-                size={14}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <select
-                value={selectedListingId}
-                onChange={(e) => setSelectedListingId(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
-              >
-                <option value="all">All Listings ({listingOptions.length})</option>
-                {listingOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Visitor Type */}
-            <div className="relative">
-              <Users
-                size={14}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <select
-                value={visitorType}
-                onChange={(e) => setVisitorType(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
-              >
-                <option value="all">Visitor Type: All</option>
-                <option value="authenticated">Registered Users Only</option>
-                <option value="guest">Guests Only</option>
-              </select>
-            </div>
-
-            {/* Action Filter */}
-            <div className="relative">
-              <Filter
-                size={14}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <select
-                value={actionFilter}
-                onChange={(e) => setActionFilter(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
-              >
-                <option value="all">Actions: All Visits</option>
-                <option value="leads_only">Lead Actions Only (Call/WA/Dir/Web)</option>
-                <option value="phone">Phone Call Clicks</option>
-                <option value="whatsapp">WhatsApp Clicks</option>
-                <option value="directions">Directions Clicks</option>
-                <option value="website">Website Clicks</option>
-                <option value="share">Shares</option>
-              </select>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 3. Content Area */}
-      {viewMode === "grouped" && (
-        <div className="space-y-4">
-          {loading ? (
-            <div className="p-12 rounded-2xl bg-white border border-slate-200/80 text-center text-slate-400">
-              <RefreshCw size={24} className="animate-spin mx-auto text-[#0f5c3e] mb-2" />
-              <span className="text-xs">Loading listing-wise visitor leads...</span>
-            </div>
-          ) : groupedListings.length === 0 ? (
-            <div className="p-12 rounded-2xl bg-white border border-dashed border-slate-200 text-center text-slate-400">
-              <Users size={32} className="mx-auto text-slate-300 mb-2" />
-              <p className="font-semibold text-slate-700 text-sm m-0">
-                No visitor lead records match your filters
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                Try switching to &quot;All Dates&quot; or clearing your search filters.
-              </p>
-            </div>
-          ) : (
-            groupedListings.map((group) => {
-              const isCollapsed = Boolean(collapsedListings[group.listingId]);
-              return (
-                <div
-                  key={group.listingId}
-                  className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden"
-                >
-                  {/* Listing Group Header */}
-                  <div className="p-4 sm:px-5 bg-slate-50/70 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-start sm:items-center gap-3 min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => toggleListingCollapse(group.listingId)}
-                        className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 cursor-pointer shrink-0"
-                        aria-label={isCollapsed ? "Expand listing leads" : "Collapse listing leads"}
-                      >
-                        {isCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
-                      </button>
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Link
-                            to={`/listing/${group.listingId}`}
-                            target="_blank"
-                            className="text-sm sm:text-base font-bold font-heading text-slate-900 hover:text-[#0f5c3e] transition flex items-center gap-1.5 truncate"
-                          >
-                            <span className="truncate">{group.listingName}</span>
-                            <ExternalLink size={13} className="shrink-0 text-slate-400" />
-                          </Link>
-                        </div>
-                        <span className="text-[11px] text-slate-400 font-mono block">
-                          ID: {group.listingId}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 flex-wrap justify-between sm:justify-end">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#e8f5ee] text-[#0f5c3e] border border-[#d1fae5]">
-                          {group.records.length} Leads
-                        </span>
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">
-                          {group.uniqueVisitors} Unique
-                        </span>
-                        {group.contactableCount > 0 && (
-                          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                            {group.contactableCount} Phones
-                          </span>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          exportLeadsToCsv(
-                            group.records,
-                            `needmet-leads-${group.listingName}`
-                          )
-                        }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#0f5c3e] border border-emerald-200 text-xs font-bold shadow-2xs transition cursor-pointer"
-                        title={`Download CSV for ${group.listingName}`}
-                      >
-                        <Download size={13} />
-                        <span>Download CSV</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Visitor Records Table for this Listing */}
-                  {!isCollapsed && (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                        <thead className="bg-white text-slate-500 text-[11px] uppercase tracking-wider font-bold border-b border-slate-100">
-                          <tr>
-                            <th className="py-2.5 px-4">Visitor Name</th>
-                            <th className="py-2.5 px-4">Phone Number</th>
-                            <th className="py-2.5 px-4">Lead Actions</th>
-                            <th className="py-2.5 px-4 text-right">Date & Time</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {group.records.map((item) => (
-                            <tr key={item.id} className="hover:bg-slate-50/70 transition">
-                              <td className="py-3 px-4">
-                                <div className="flex items-center gap-2.5">
-                                  <div
-                                    className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                                      item.isAuthenticated
-                                        ? "bg-emerald-100 text-emerald-900 border border-emerald-200"
-                                        : "bg-slate-100 text-slate-500 border border-slate-200"
-                                    }`}
-                                  >
-                                    {item.isAuthenticated
-                                      ? (item.userName || "U").slice(0, 2).toUpperCase()
-                                      : "G"}
-                                  </div>
-                                  <div className="min-w-0">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="font-bold text-slate-900 text-xs sm:text-sm truncate">
-                                        {item.userName || "Guest"}
-                                      </span>
-                                      {item.isAuthenticated ? (
-                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#e8f5ee] text-[#0f5c3e] border border-[#d1fae5]">
-                                          <ShieldCheck size={10} /> User
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500">
-                                          <UserX size={10} /> Guest
-                                        </span>
-                                      )}
-                                    </div>
-                                    <span className="text-[10px] text-slate-400 font-mono truncate block max-w-[160px]">
-                                      {item.visitorId}
-                                    </span>
-                                  </div>
-                                </div>
-                              </td>
-
-                              <td className="py-3 px-4">
-                                {item.userPhone ? (
-                                  <div className="flex items-center gap-1.5 text-xs">
-                                    <Phone size={12} className="text-[#0f5c3e] shrink-0" />
-                                    <a
-                                      href={`tel:${item.userPhone}`}
-                                      className="font-mono text-emerald-800 font-bold hover:underline"
-                                    >
-                                      {item.userPhone}
-                                    </a>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        copyToClipboard(item.userPhone, item.id)
-                                      }
-                                      className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
-                                      title="Copy phone number"
-                                    >
-                                      {copiedId === item.id ? (
-                                        <Check size={12} className="text-emerald-600" />
-                                      ) : (
-                                        <Copy size={12} />
-                                      )}
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <span className="text-xs text-slate-400">—</span>
-                                )}
-                              </td>
-
-                              <td className="py-3 px-4">
-                                {renderActionBadges(item.actions)}
-                              </td>
-
-                              <td className="py-3 px-4 text-right whitespace-nowrap">
-                                <div className="text-xs font-semibold text-slate-700">
-                                  {getRelativeTime(item.visitedAt)}
-                                </div>
-                                <div className="text-[10px] text-slate-400">
-                                  {formatFullDate(item.visitedAt)}
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      {/* Flat All-Leads Table Mode */}
-      {viewMode === "table" && (
-        <div className="rounded-2xl border border-slate-200/90 overflow-hidden bg-white shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm border-collapse">
-              <thead className="bg-slate-50/80 text-slate-600 text-[11px] uppercase tracking-wider font-bold border-b border-slate-200">
-                <tr>
-                  <th className="py-3 px-4">Visitor / Contact</th>
-                  <th className="py-3 px-4">Listing</th>
-                  <th className="py-3 px-4">Lead Actions</th>
-                  <th className="py-3 px-4 text-right">Date & Time</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {loading ? (
-                  <tr>
-                    <td colSpan={4} className="py-12 text-center text-slate-400">
-                      <RefreshCw size={24} className="animate-spin mx-auto text-[#0f5c3e] mb-2" />
-                      <span className="text-xs">Loading visitor leads...</span>
-                    </td>
-                  </tr>
-                ) : filteredVisits.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-12 text-center text-slate-400">
-                      <Users size={32} className="mx-auto text-slate-300 mb-2" />
-                      <p className="font-semibold text-slate-700 text-sm">
-                        No visitor records match your filters
-                      </p>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredVisits.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/70 transition">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900 text-xs sm:text-sm">
-                          {item.userName || "Guest"}
-                        </div>
-                        {item.userPhone ? (
-                          <div className="flex items-center gap-1.5 text-xs mt-0.5">
-                            <Phone size={11} className="text-[#0f5c3e]" />
-                            <a
-                              href={`tel:${item.userPhone}`}
-                              className="font-mono text-emerald-800 font-semibold hover:underline"
-                            >
-                              {item.userPhone}
-                            </a>
-                            <button
-                              type="button"
-                              onClick={() => copyToClipboard(item.userPhone, item.id)}
-                              className="p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-                            >
-                              {copiedId === item.id ? (
-                                <Check size={11} className="text-emerald-600" />
-                              ) : (
-                                <Copy size={11} />
-                              )}
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-400 font-mono">
-                            {item.visitorId?.slice(0, 16)}...
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4">
-                        <Link
-                          to={`/listing/${item.listingId}`}
-                          target="_blank"
-                          className="font-bold text-slate-900 hover:text-[#0f5c3e] transition text-xs sm:text-sm flex items-center gap-1"
-                        >
-                          <span>{item.listingName}</span>
-                          <ExternalLink size={12} className="text-slate-400 shrink-0" />
-                        </Link>
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          ID: {item.listingId}
-                        </span>
-                      </td>
-
-                      <td className="py-3 px-4">{renderActionBadges(item.actions)}</td>
-
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1 text-xs text-slate-600 font-medium">
-                          <Clock size={12} className="text-slate-400" />
-                          <span>{getRelativeTime(item.visitedAt)}</span>
-                        </div>
-                        <div className="text-[10px] text-slate-400">
-                          {formatFullDate(item.visitedAt)}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* User Journey Lookup Mode */}
-      {viewMode === "journey" && (
-        <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs space-y-5">
-          <form
-            onSubmit={handleJourneySearch}
-            className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row items-center gap-3"
+      {/* Date Range & Action Filter Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <TimeRangePills
+            value={
+              dateWindow === "7d" || dateWindow === "30d" || dateWindow === "90d"
+                ? dateWindow
+                : ""
+            }
+            onChange={(val) => setDateWindow(val)}
+            size="sm"
+            ariaLabel="Leads date range"
+          />
+          <button
+            type="button"
+            onClick={() => setDateWindow("all")}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition cursor-pointer whitespace-nowrap ${
+              dateWindow === "all"
+                ? "bg-[#0f5c3e] text-white border-[#0f5c3e]"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }`}
           >
-            <div className="relative flex-1 w-full">
-              <Search
-                size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="text"
-                value={journeyQuery}
-                onChange={(e) => setJourneyQuery(e.target.value)}
-                placeholder="Enter Visitor Phone Number, Auth UID, or Visitor Token..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={journeyLoading || !journeyQuery.trim()}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0f5c3e] hover:bg-[#1a8a5a] text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
-            >
-              {journeyLoading ? "Searching..." : "Lookup Journey"}
-            </button>
-          </form>
+            All Dates
+          </button>
+          <button
+            type="button"
+            onClick={() => setDateWindow("custom")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition cursor-pointer whitespace-nowrap ${
+              dateWindow === "custom"
+                ? "bg-[#0f5c3e] text-white border-[#0f5c3e]"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            <Calendar size={12} />
+            <span>Custom</span>
+          </button>
+        </div>
 
-          {journeyLoading ? (
-            <div className="py-12 text-center text-slate-400">
-              <RefreshCw size={24} className="animate-spin mx-auto text-[#0f5c3e] mb-2" />
-              <span className="text-xs">Finding all listings visited by this user...</span>
-            </div>
-          ) : journeyResults.length > 0 ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-500 font-semibold px-1">
-                <span>Found {journeyResults.length} visited listings</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    exportLeadsToCsv(journeyResults, `needmet-journey-${journeyQuery}`)
-                  }
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#e8f5ee] text-[#0f5c3e] font-bold cursor-pointer"
-                >
-                  <Download size={12} />
-                  <span>Export Journey CSV</span>
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {journeyResults.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-4 rounded-2xl border border-slate-200/80 bg-white shadow-2xs space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <Link
-                          to={`/listing/${item.listingId}`}
-                          target="_blank"
-                          className="font-bold text-slate-900 hover:text-[#0f5c3e] text-sm flex items-center gap-1.5"
-                        >
-                          <span>{item.listingName}</span>
-                          <ExternalLink size={13} className="text-slate-400" />
-                        </Link>
-                        <span className="text-xs text-slate-400 font-mono">
-                          ID: {item.listingId}
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                        <Clock size={11} />
-                        {getRelativeTime(item.visitedAt)}
+        <div className="relative w-full sm:w-52">
+          <Filter
+            size={13}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+          />
+          <select
+            id="leads-action-filter"
+            name="leads-action-filter"
+            aria-label="Filter by action type"
+            value={actionFilter}
+            onChange={(e) => setActionFilter(e.target.value)}
+            className="w-full pl-9 pr-3 py-2 rounded-full bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f5c3e]/20 focus:border-[#0f5c3e] transition cursor-pointer"
+          >
+            <option value="all">Actions: All Visits</option>
+            <option value="leads_only">Lead Actions Only</option>
+            <option value="phone">Phone Calls</option>
+            <option value="whatsapp">WhatsApp Chats</option>
+            <option value="directions">Directions</option>
+            <option value="website">Website Clicks</option>
+            <option value="share">Shares</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Custom Date Pickers */}
+      {dateWindow === "custom" && (
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 p-3 rounded-xl bg-white border border-slate-200/80 text-xs">
+          <span className="font-semibold text-slate-700">Date Range:</span>
+          <label className="flex items-center gap-1.5 text-slate-600">
+            <span>From</span>
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-800"
+            />
+          </label>
+          <label className="flex items-center gap-1.5 text-slate-600">
+            <span>To</span>
+            <input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-800"
+            />
+          </label>
+        </div>
+      )}
+
+      {/* 3. Compact Listing Overview Table/Cards */}
+      <div className="rounded-2xl bg-white border border-slate-200/80 shadow-xs overflow-hidden">
+        {loading ? (
+          <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-600">
+            <Loader2 size={24} className="animate-spin text-[#0f5c3e]" />
+            <span className="text-xs font-medium">Loading listing leads...</span>
+          </div>
+        ) : groupedListings.length === 0 ? (
+          <div className="py-12 text-center text-slate-600 space-y-1">
+            <Store size={28} className="mx-auto text-slate-300" />
+            <p className="font-semibold text-slate-800 text-sm m-0">
+              No listings match your filters
+            </p>
+            <p className="text-xs text-slate-600 m-0">
+              Try widening the date range or clearing search filters.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Mobile Compact Cards (< md) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {groupedListings.map((g) => (
+                <div key={g.listingId} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-slate-900 m-0 truncate">
+                        {g.listingName}
+                      </h4>
+                      <span className="text-[11px] text-slate-600">
+                        Last active {getRelativeTime(g.latestVisit)}
                       </span>
                     </div>
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs text-slate-500 font-medium">Actions:</span>
-                      {renderActionBadges(item.actions)}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenListingDetail(g)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#0f5c3e] text-[11px] font-bold shrink-0 cursor-pointer transition"
+                    >
+                      <span>View Leads</span>
+                      <ArrowRight size={12} />
+                    </button>
                   </div>
-                ))}
-              </div>
+                  <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                    <span>
+                      <strong className="text-slate-900">{g.totalVisits}</strong>{" "}
+                      {g.totalVisits === 1 ? "visit" : "visits"}
+                    </span>
+                    <span>
+                      <strong className="text-slate-900">{g.uniqueVisitors}</strong> unique
+                    </span>
+                    <span>
+                      <strong className="text-emerald-700">{g.phoneClicks}</strong> calls
+                    </span>
+                    <span>
+                      <strong className="text-slate-700">{g.contactableCount}</strong> with phone
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
-          ) : journeyQuery.trim() ? (
-            <div className="py-12 text-center text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
-              <Users size={32} className="mx-auto text-slate-300 mb-2" />
-              <p className="font-semibold text-slate-700 text-sm">No records match this query</p>
+
+            {/* Desktop Compact Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead className="bg-slate-50/80 text-slate-600 text-[11px] uppercase tracking-wider font-bold border-b border-slate-200/80">
+                  <tr>
+                    <th className="py-3 px-4">Business Listing</th>
+                    <th className="py-3 px-3 text-right">Total Visits</th>
+                    <th className="py-3 px-3 text-right">Unique Visitors</th>
+                    <th className="py-3 px-3 text-right">Phone Clicks</th>
+                    <th className="py-3 px-3 text-right">Lead Actions</th>
+                    <th className="py-3 px-3 text-right">With Phone</th>
+                    <th className="py-3 px-3 text-right">Last Visit</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {groupedListings.map((g) => (
+                    <tr
+                      key={g.listingId}
+                      className="hover:bg-slate-50/70 transition"
+                    >
+                      <td className="py-3 px-4">
+                        <span className="font-bold text-slate-900 text-xs sm:text-[13px] block">
+                          {g.listingName}
+                        </span>
+                        <span className="text-[11px] font-mono text-slate-500">
+                          {g.listingId.slice(0, 10)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right font-bold text-slate-900">
+                        {g.totalVisits}
+                      </td>
+                      <td className="py-3 px-3 text-right font-semibold text-slate-700">
+                        {g.uniqueVisitors}
+                      </td>
+                      <td className="py-3 px-3 text-right font-semibold text-emerald-700">
+                        {g.phoneClicks}
+                      </td>
+                      <td className="py-3 px-3 text-right font-semibold text-slate-700">
+                        {g.leadActionCount}
+                      </td>
+                      <td className="py-3 px-3 text-right text-slate-700">
+                        {g.contactableCount}
+                      </td>
+                      <td className="py-3 px-3 text-right text-slate-600 whitespace-nowrap">
+                        {getRelativeTime(g.latestVisit)}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenListingDetail(g)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#0f5c3e] font-bold text-[11px] transition cursor-pointer whitespace-nowrap"
+                        >
+                          <span>View Leads</span>
+                          <ArrowRight size={12} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : (
-            <div className="py-12 text-center text-slate-400 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
-              <Search size={32} className="mx-auto text-slate-300 mb-2" />
-              <p className="font-semibold text-slate-700 text-sm">Lookup any visitor</p>
-              <p className="text-xs text-slate-400 mt-1">
-                Enter a visitor&apos;s phone number, UID, or visitor token to inspect their full journey.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+          </>
+        )}
+
+        {/* Load More Pagination Footer */}
+        {!loading && hasNextPage && (
+          <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+            <span>
+              Aggregated from <strong className="text-slate-900">{visits.length}</strong> loaded visits
+            </span>
+            <button
+              type="button"
+              onClick={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white hover:bg-slate-100 text-slate-800 border border-slate-200 font-semibold transition cursor-pointer disabled:opacity-50"
+            >
+              {isFetchingNextPage && (
+                <Loader2 size={13} className="animate-spin text-[#0f5c3e]" />
+              )}
+              <span>{isFetchingNextPage ? "Loading..." : `Load ${PAGE_SIZE} more visits`}</span>
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
