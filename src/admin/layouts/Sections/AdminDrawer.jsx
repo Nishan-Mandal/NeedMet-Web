@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import companyLogo from "../../../assets/companyLogo.png";
 import { navTree } from "../../constants/navigation";
@@ -18,6 +19,17 @@ export default function AdminDrawer({
   const navigate = useNavigate();
   const { logout } = useAuth();
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen, setMobileMenuOpen]);
+
   if (!mobileMenuOpen) return null;
 
   const handleSignOut = async () => {
@@ -35,7 +47,14 @@ export default function AdminDrawer({
     if (to === "/admin/listings") {
       return (
         location.pathname === "/admin/listings" ||
-        location.pathname === "/admin/all_listings"
+        location.pathname === "/admin/all_listings" ||
+        /^\/admin\/listings\/[^/]+\/edit\/?$/.test(location.pathname)
+      );
+    }
+    if (to === "/admin/analytics/leads") {
+      return (
+        location.pathname === "/admin/analytics/leads" ||
+        location.pathname.startsWith("/admin/analytics/leads/")
       );
     }
     return location.pathname === to;

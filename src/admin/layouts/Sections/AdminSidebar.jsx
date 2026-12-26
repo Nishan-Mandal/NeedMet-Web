@@ -5,8 +5,6 @@ import {
   ChevronRight,
   ChevronLeft,
   ChevronDown,
-  PanelLeftClose,
-  PanelLeftOpen,
 } from "lucide-react";
 
 export default function AdminSidebar({
@@ -23,7 +21,14 @@ export default function AdminSidebar({
     if (to === "/admin/listings") {
       return (
         location.pathname === "/admin/listings" ||
-        location.pathname === "/admin/all_listings"
+        location.pathname === "/admin/all_listings" ||
+        /^\/admin\/listings\/[^/]+\/edit\/?$/.test(location.pathname)
+      );
+    }
+    if (to === "/admin/analytics/leads") {
+      return (
+        location.pathname === "/admin/analytics/leads" ||
+        location.pathname.startsWith("/admin/analytics/leads/")
       );
     }
     return location.pathname === to;

@@ -37,19 +37,36 @@ const isItemActive = (item) => {
 const fetchListingsMetrics = async () => {
   const listingsRef = collection(firestore, "listings");
 
-  const [totalSnap, verifiedSnap, deletedSnap, recentSnap] = await Promise.all([
-    getCountFromServer(listingsRef),
-    getCountFromServer(query(listingsRef, where("verifiedBy", ">", ""))),
-    getDocs(query(listingsRef, where("isDeleted", "==", true))),
-    getDocs(query(listingsRef, orderBy("createdAt", "desc"), limit(16))).catch(() =>
-      getDocs(query(listingsRef, limit(24)))
-    ),
-  ]);
+  const [totalSnap, verifiedSnap, deletedSnap, deletedVerifiedCount, recentSnap] =
+    await Promise.all([
+      getCountFromServer(listingsRef),
+      getCountFromServer(query(listingsRef, where("verifiedBy", ">", ""))),
+      getCountFromServer(query(listingsRef, where("isDeleted", "==", true))),
+      getCountFromServer(
+        query(
+          listingsRef,
+          where("isDeleted", "==", true),
+          where("verifiedBy", ">", "")
+        )
+      )
+        .then((snap) => snap.data().count)
+        .catch((err) => {
+          if (err?.code === "failed-precondition") {
+            return 0;
+          }
+          throw err;
+        }),
+      getDocs(query(listingsRef, orderBy("createdAt", "desc"), limit(16))).catch(
+        (err) => {
+          if (err?.code === "failed-precondition") {
+            return getDocs(query(listingsRef, limit(24)));
+          }
+          throw err;
+        }
+      ),
+    ]);
 
-  const deletedCount = deletedSnap.size;
-  const deletedVerifiedCount = deletedSnap.docs.filter((d) =>
-    Boolean(d.data()?.verifiedBy)
-  ).length;
+  const deletedCount = deletedSnap.data().count;
 
   const total = Math.max(0, totalSnap.data().count - deletedCount);
   const verified = Math.max(0, verifiedSnap.data().count - deletedVerifiedCount);
@@ -83,10 +100,13 @@ const fetchListingsMetrics = async () => {
 };
 
 const fetchPartnersMetrics = async () => {
-  const partnersSnap = await getDocs(collection(firestore, "partners"));
-  const docs = partnersSnap.docs.map((d) => d.data() || {});
-  const total = docs.length;
-  const active = docs.filter((item) => isItemActive(item)).length;
+  const partnersRef = collection(firestore, "partners");
+  const [totalSnap, inactiveSnap] = await Promise.all([
+    getCountFromServer(partnersRef),
+    getCountFromServer(query(partnersRef, where("isActive", "==", false))),
+  ]);
+  const total = totalSnap.data().count;
+  const active = Math.max(0, total - inactiveSnap.data().count);
   return { total, active };
 };
 
