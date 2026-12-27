@@ -19,7 +19,7 @@ function HighlightMatch({ text, query }) {
     <span>
       {parts.map((part, index) =>
         regex.test(part) ? (
-          <span key={index} className="text-[#0f5c3e] font-bold bg-[#e8f5ef] rounded px-0.5">
+          <span key={index} className="text-[#0f5c3e] font-bold bg-[#e8f5ef] rounded-sm">
             {part}
           </span>
         ) : (
@@ -234,15 +234,17 @@ export default function SearchAutocomplete({
         handleItemSelect(flattenedItems[activeIndex]);
       } else if (e.key === "Escape") {
         e.preventDefault();
+        e.stopPropagation();
         if (onClose) onClose();
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
+    if (!isOpen) return;
+    window.addEventListener("keydown", handleKeyDown, true);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [isOpen, activeIndex, flattenedItems]);
+  }, [isOpen, activeIndex, flattenedItems, onClose]);
 
   if (!isOpen) return null;
 

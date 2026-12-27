@@ -14,7 +14,7 @@ export default function SectionCard({
         </div>
 
         <div>
-          <div className="text-[10.5px] font-bold tracking-[0.08em] uppercase text-primary-light mb-[3px]">
+          <div className="text-[10.5px] font-bold tracking-[0.08em] uppercase text-primary mb-[3px]">
             Step {step}
           </div>
 
@@ -23,7 +23,7 @@ export default function SectionCard({
           </h2>
 
           {subtitle && (
-            <p className="m-0 text-[13px] leading-[1.4] text-text-secondary">
+            <p className="m-0 text-[13px] leading-[1.4] text-slate-700">
               {subtitle}
             </p>
           )}

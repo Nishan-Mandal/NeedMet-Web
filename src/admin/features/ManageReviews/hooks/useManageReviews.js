@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getReviews,
@@ -22,6 +22,11 @@ export function useManageReviews() {
   const [selectedReview, setSelectedReview] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const reviewsRef = useRef([]);
+
+  useEffect(() => {
+    reviewsRef.current = reviews;
+  }, [reviews]);
 
   const invalidateHomepageTestimonials = useCallback(() => {
     try {
@@ -64,23 +69,28 @@ export function useManageReviews() {
       if (res?.success) {
         invalidateHomepageTestimonials();
 
-        setReviews((prev) =>
-          prev.map((r) => (r.id === id ? { ...r, status: newStatus } : r))
+        const oldStatus =
+          reviewsRef.current.find((r) => r.id === id)?.status || "pending";
+
+        setReviews((prev) => {
+          const next = prev.map((r) =>
+            r.id === id ? { ...r, status: newStatus } : r
+          );
+          reviewsRef.current = next;
+          return next;
+        });
+
+        setSelectedReview((prev) =>
+          prev && prev.id === id ? { ...prev, status: newStatus } : prev
         );
 
-        if (selectedReview && selectedReview.id === id) {
-          setSelectedReview((prev) => ({ ...prev, status: newStatus }));
-        }
-
-        setCounts((prev) => {
-          const oldStatus = reviews.find((r) => r.id === id)?.status || "pending";
-          if (oldStatus === newStatus) return prev;
-          return {
+        if (oldStatus !== newStatus) {
+          setCounts((prev) => ({
             ...prev,
             [oldStatus]: Math.max(0, (prev[oldStatus] || 0) - 1),
             [newStatus]: (prev[newStatus] || 0) + 1,
-          };
-        });
+          }));
+        }
 
         setSuccessMsg(`Review marked as ${newStatus}.`);
         setTimeout(() => setSuccessMsg(""), 3000);
@@ -106,11 +116,13 @@ export function useManageReviews() {
       if (res?.success) {
         invalidateHomepageTestimonials();
 
-        const deletedItem = reviews.find((r) => r.id === id);
-        setReviews((prev) => prev.filter((r) => r.id !== id));
-        if (selectedReview?.id === id) {
-          setSelectedReview(null);
-        }
+        const deletedItem = reviewsRef.current.find((r) => r.id === id);
+        setReviews((prev) => {
+          const next = prev.filter((r) => r.id !== id);
+          reviewsRef.current = next;
+          return next;
+        });
+        setSelectedReview((prev) => (prev?.id === id ? null : prev));
 
         if (deletedItem) {
           const s = deletedItem.status || "pending";

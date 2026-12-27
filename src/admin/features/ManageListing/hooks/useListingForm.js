@@ -11,7 +11,7 @@ import { Listing, Geo, DaySchedule, ImageFile } from "../../../../data/model/lis
 import {
   WEEK_DAYS,
   createDefaultBusinessHours,
-} from "../sections/BusinessHoursSection";
+} from "../utils/listingUtils";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -126,6 +126,7 @@ export function useListingForm(listingId = null) {
   const [successMsg, setSuccessMsg] = useState("");
 
   const objectUrlsRef = useRef(new Set());
+  const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     const urls = objectUrlsRef.current;
@@ -286,6 +287,8 @@ export function useListingForm(listingId = null) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmittingRef.current) return;
+
     if (!formData.name.trim()) {
       setErrorMsg("Business name is required.");
       return;
@@ -299,6 +302,27 @@ export function useListingForm(listingId = null) {
       return;
     }
 
+    const latStr = String(formData.lat ?? "").trim();
+    const lngStr = String(formData.lng ?? "").trim();
+    let parsedLat = 0;
+    let parsedLng = 0;
+
+    if (latStr !== "") {
+      parsedLat = Number(latStr);
+      if (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90) {
+        setErrorMsg("Latitude must be a valid number between -90 and 90.");
+        return;
+      }
+    }
+    if (lngStr !== "") {
+      parsedLng = Number(lngStr);
+      if (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180) {
+        setErrorMsg("Longitude must be a valid number between -180 and 180.");
+        return;
+      }
+    }
+
+    isSubmittingRef.current = true;
     try {
       setLoading(true);
       setErrorMsg("");
@@ -351,8 +375,8 @@ export function useListingForm(listingId = null) {
         details,
         detailsOrder,
         geo: new Geo({
-          lat: parseFloat(formData.lat) || 0,
-          lng: parseFloat(formData.lng) || 0,
+          lat: parsedLat,
+          lng: parsedLng,
         }),
         phone: formData.phone.trim(),
         alternatePhone: formData.alternatePhone.trim(),
@@ -422,6 +446,7 @@ export function useListingForm(listingId = null) {
           (isEditMode ? "Failed to update listing." : "Failed to create listing.")
       );
     } finally {
+      isSubmittingRef.current = false;
       setUploadProgress(null);
       setLoading(false);
     }

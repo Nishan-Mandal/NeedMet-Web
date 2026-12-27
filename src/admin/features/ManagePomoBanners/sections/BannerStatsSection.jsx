@@ -1,6 +1,6 @@
 import React from "react";
 import { CheckCircle2, AlertCircle } from "lucide-react";
-import { KpiCard } from "../../../components";
+import { KpiCard } from "../../../Components";
 
 export default function BannerStatsSection({
   totalCount = 0,

@@ -39,21 +39,44 @@ export function normalizeWebsiteUrl(url = "") {
   return `https://${trimmed}`;
 }
 
-function isValidWebsiteUrl(url = "") {
-  if (!url) return true;
+/**
+ * Safely parse a partner website URL for display and anchor rendering.
+ * Rejects empty strings, malformed URLs, and non-HTTP(S) schemes (e.g. javascript:, data:).
+ */
+export function getSafeWebsiteInfo(rawUrl = "") {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return null;
+
+  // Reject explicit non-http(s) URI schemes (e.g. javascript:, data:, mailto:, tel:)
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
+
+  const normalized = normalizeWebsiteUrl(trimmed);
   try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
+    const parsed = new URL(normalized);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    if (!parsed.hostname || !parsed.hostname.includes(".")) {
+      return null;
+    }
+    return {
+      href: parsed.href,
+      label: parsed.hostname.replace(/^www\./i, ""),
+    };
   } catch {
-    return false;
+    return null;
   }
 }
 
 function normalizePartnerPayload(partnerData = {}, id) {
-  const website = normalizeWebsiteUrl(partnerData.website);
-  if (website && !isValidWebsiteUrl(website)) {
+  const rawWebsite = String(partnerData.website || "").trim();
+  const safeWebsite = rawWebsite ? getSafeWebsiteInfo(rawWebsite) : null;
+  if (rawWebsite && !safeWebsite) {
     throw new Error("Please enter a valid website URL (e.g. https://example.com).");
   }
+  const website = safeWebsite ? safeWebsite.href : "";
 
   const rawCategory = String(partnerData.category || "").toLowerCase().trim();
   const category = VALID_CATEGORIES.includes(rawCategory) ? rawCategory : "";

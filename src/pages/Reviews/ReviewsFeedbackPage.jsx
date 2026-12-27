@@ -51,7 +51,7 @@ export default function ReviewsFeedbackPage() {
       </section>
 
       {/* ── Reviews Grid ── */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 md:py-14">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-800 font-display">
@@ -95,7 +95,7 @@ export default function ReviewsFeedbackPage() {
             ))}
           </div>
         )}
-      </main>
+      </div>
 
       <ReviewFormModal
         isOpen={isModalOpen}

@@ -87,13 +87,13 @@ export default function TestimonialSection() {
       {/* ── Section Header with Write a Review Button ── */}
       <div className="px-[18px] sm:px-8 lg:px-[70px] mb-6 md:mb-[34px] lg:mb-[46px] flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="inline-block font-primary text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-primary-light mb-3 sm:mb-3.5">
+          <span className="inline-block font-primary text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-primary mb-3 sm:mb-3.5">
             Real Stories
           </span>
 
           <h2 className="m-0 font-display font-bold text-text-accent tracking-[-0.03em] leading-[1.1] text-[34px] sm:text-[clamp(30px,5vw,44px)] lg:text-[clamp(36px,5vw,58px)]">
             Loved by Users <br />
-            <span className="text-primary-light">Across India</span>
+            <span className="text-primary">Across India</span>
           </h2>
         </div>
 

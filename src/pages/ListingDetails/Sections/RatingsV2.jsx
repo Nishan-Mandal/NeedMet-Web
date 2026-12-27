@@ -359,19 +359,9 @@ export default function RatingsV2({
               {getRatingLabel(displayRating)}
             </span>
 
-            <p className="text-xs text-text-secondary mt-2 m-0">
-              Based on {totalReviewsCount} verified review{totalReviewsCount === 1 ? '' : 's'}
+            <p className="text-xs text-slate-600 mt-2 m-0">
+              Based on {totalReviewsCount} verified rating{totalReviewsCount === 1 ? '' : 's'}
             </p>
-
-            <button
-              type="button"
-              onClick={() => handleOpenAddRating(5)}
-              className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-sm hover:shadow transition-all cursor-pointer hover:-translate-y-0.5 active:scale-95"
-              style={{ background: 'linear-gradient(135deg, #0f5c3e 0%, #1a8a5a 100%)' }}
-            >
-              <i className="fa-solid fa-star text-[11px] text-accent-yellow"></i>
-              <span>Add your review</span>
-            </button>
           </div>
 
           {/* 2. Middle Column: Star Breakdown Bars */}
@@ -407,7 +397,7 @@ export default function RatingsV2({
               <span className="text-xs font-bold text-text uppercase tracking-wider font-heading">
                 Factor Ratings
               </span>
-              <span className="text-[11px] text-text-secondary font-medium">Ratings breakdown</span>
+              <span className="text-[11px] text-slate-600 font-medium">Avg of 3 factors</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
@@ -492,11 +482,11 @@ export default function RatingsV2({
         <div className="px-4 sm:px-6 py-3.5 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="text-sm sm:text-base font-bold font-heading text-text m-0">
-              Reviews ({totalReviewsCount})
+              Written Reviews ({validReviews.length})
             </h3>
-            {validReviews.length > 0 && (
-              <span className="text-xs text-text-secondary hidden min-[480px]:inline">
-                • {validReviews.length} loaded
+            {totalReviewsCount > validReviews.length && (
+              <span className="text-xs text-slate-600 hidden min-[480px]:inline">
+                • {totalReviewsCount - validReviews.length} rating-only
               </span>
             )}
           </div>
@@ -505,19 +495,10 @@ export default function RatingsV2({
             <button
               type="button"
               onClick={() => setIsMobileExpanded(false)}
-              className="sm:hidden flex items-center gap-1 text-xs font-semibold text-text-secondary hover:text-text px-2 py-1 rounded-lg bg-gray-50 border border-border/60"
+              className="sm:hidden flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-text px-2 py-1 rounded-lg bg-gray-50 border border-border/60"
             >
               <span>Collapse</span>
               <i className="fa-solid fa-chevron-up text-[10px]"></i>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleOpenAddRating(5)}
-              className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary-dark cursor-pointer bg-primary-surface px-2.5 py-1 rounded-lg border border-primary/20"
-            >
-              <i className="fa-regular fa-pen-to-square text-[11px]"></i>
-              <span className="hidden min-[380px]:inline">Add your review</span>
             </button>
           </div>
         </div>
@@ -532,30 +513,34 @@ export default function RatingsV2({
             ))}
 
             {(loading || isFetchingMore) && (
-              <div className="col-span-full flex items-center justify-center py-4 gap-2 text-xs font-medium text-text-secondary">
+              <div className="col-span-full flex items-center justify-center py-4 gap-2 text-xs font-medium text-slate-600">
                 <i className="fa-solid fa-spinner fa-spin text-primary"></i>
                 Loading more reviews...
+              </div>
+            )}
+            {hasMore && !loading && !isFetchingMore && (
+              <div className="col-span-full flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  className="px-4 py-2 rounded-xl border border-primary/25 bg-primary-surface text-primary text-xs font-bold hover:bg-primary hover:text-white transition-colors cursor-pointer"
+                >
+                  Load more reviews
+                </button>
               </div>
             )}
             <div ref={sentinelRef} className="col-span-full" style={{ height: '2px' }} />
           </div>
         </div>
 
-        <div className="sm:hidden px-4 py-3 border-t border-border/60 bg-gray-50/50 flex items-center justify-between">
+        <div className="sm:hidden px-4 py-3 border-t border-border/60 bg-gray-50/50 flex items-center justify-center">
           <button
             type="button"
             onClick={() => setIsMobileExpanded(false)}
-            className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary"
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-600"
           >
             <i className="fa-solid fa-chevron-up text-[10px]"></i>
             <span>Hide reviews</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOpenAddRating(5)}
-            className="text-xs font-bold text-primary hover:underline"
-          >
-            Add your review
           </button>
         </div>
       </div>

@@ -54,6 +54,7 @@ export default function ReviewDetailModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close review details modal"
             className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer"
           >
             <X size={18} />
@@ -167,12 +168,7 @@ export default function ReviewDetailModal({
           <button
             type="button"
             disabled={actionLoading}
-            onClick={() => {
-              if (window.confirm("Permanently delete this review from Firestore?")) {
-                onDelete(review.id);
-                onClose();
-              }
-            }}
+            onClick={() => onDelete(review.id)}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition cursor-pointer disabled:opacity-50"
           >
             <Trash2 size={14} />

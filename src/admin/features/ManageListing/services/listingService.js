@@ -8,6 +8,7 @@ import {
   updateDoc,
   query,
   limit,
+  startAfter,
   serverTimestamp,
 } from "firebase/firestore";
 import { apiRequest, isApiConfigured } from "../../../services/apiClient";
@@ -78,6 +79,93 @@ export const getListings = async ({
     };
   } catch (err) {
     console.error("Error loading listings from Firestore:", err);
+    throw err;
+  }
+};
+
+export const getAllListingsForExport = async ({
+  search = "",
+  category = "",
+  status = "all",
+  maxDocs = 2000,
+} = {}) => {
+  if (isApiConfigured) {
+    try {
+      const all = [];
+      let currentPage = 1;
+      let totalPages = 1;
+      const batchSize = 200;
+
+      while (currentPage <= totalPages && currentPage <= 50) {
+        const params = new URLSearchParams({
+          page: String(currentPage),
+          limit: String(batchSize),
+          search,
+          category,
+          status,
+        });
+        const res = await apiRequest(`/listings?${params.toString()}`, { method: "GET" });
+        const batch = Array.isArray(res?.listings) ? res.listings : [];
+        all.push(...batch);
+        totalPages = Number(res?.pagination?.totalPages) || 1;
+        if (batch.length < batchSize) break;
+        currentPage += 1;
+      }
+
+      return { success: true, listings: all };
+    } catch (err) {
+      if (err.status !== 404) throw err;
+    }
+  }
+
+  try {
+    const batchSize = 250;
+    const rawDocs = [];
+    let lastDoc = null;
+
+    while (rawDocs.length < maxDocs) {
+      const remaining = maxDocs - rawDocs.length;
+      const currentLimit = Math.min(batchSize, remaining);
+      const q = lastDoc
+        ? query(collection(firestore, "listings"), startAfter(lastDoc), limit(currentLimit))
+        : query(collection(firestore, "listings"), limit(currentLimit));
+      const snap = await getDocs(q);
+      if (snap.empty) break;
+
+      rawDocs.push(...snap.docs);
+      lastDoc = snap.docs[snap.docs.length - 1];
+      if (snap.docs.length < currentLimit) break;
+    }
+
+    let listings = rawDocs
+      .map((d) => ({ id: d.id, listingId: d.id, ...d.data() }))
+      .filter((l) => !l.isDeleted);
+
+    if (category) {
+      listings = listings.filter((l) => l.category === category);
+    }
+    if (status === "verified") {
+      listings = listings.filter((l) => Boolean(l.verifiedBy));
+    } else if (status === "unverified") {
+      listings = listings.filter((l) => !l.verifiedBy);
+    } else if (status === "claimed") {
+      listings = listings.filter((l) => Boolean(l.isClaimed));
+    }
+
+    if (search && search.trim()) {
+      const s = search.trim().toLowerCase();
+      listings = listings.filter(
+        (l) =>
+          (l.name && l.name.toLowerCase().includes(s)) ||
+          (l.phone && l.phone.includes(s)) ||
+          (l.address && l.address.toLowerCase().includes(s)) ||
+          (l.category && l.category.toLowerCase().includes(s))
+      );
+    }
+
+    return { success: true, listings };
+  } catch (err) {
+    console.error("Error exporting listings from Firestore:", err);
     throw err;
   }
 };
@@ -230,6 +318,7 @@ export const deleteListing = async (id) => {
 export default {
   generateListingId,
   getListings,
+  getAllListingsForExport,
   getListingById,
   createListing,
   updateListing,

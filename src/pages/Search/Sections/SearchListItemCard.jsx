@@ -80,7 +80,7 @@ export default function SearchListItemCard({ listing }) {
       <div className="flex sm:flex-col items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0">
         {phone && (
           <a
-            href={`tel:${phone}`}
+            href={`tel:${String(phone).replace(/[^\d+]/g, "")}`}
             onClick={(e) => {
               e.stopPropagation();
               trackOutboundAction({ listing, actionType: "phone", targetValue: phone });

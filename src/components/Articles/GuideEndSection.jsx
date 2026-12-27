@@ -98,8 +98,8 @@ export default function GuideEndSection({
                   isLikePending ? "opacity-70 cursor-not-allowed" : ""
                 } ${
                   isLiked
-                    ? "bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20"
-                    : "bg-white hover:bg-rose-50 text-text hover:text-rose-600 border border-border"
+                    ? "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-600/20"
+                    : "bg-white hover:bg-rose-50 text-text hover:text-rose-700 border border-border"
                 }`}
               >
                 <i

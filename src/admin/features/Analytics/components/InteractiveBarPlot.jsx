@@ -53,30 +53,31 @@ export default function InteractiveBarPlot({
   const barWidth = hasSeries2 ? Math.min(18, (bandWidth - 14) / 2) : Math.min(26, bandWidth - 16);
 
   const hoveredItem = hoveredIndex != null ? data[hoveredIndex] : null;
+  const labelStep = data.length > 12 ? Math.ceil(data.length / 8) : data.length > 8 ? 2 : 1;
 
   return (
     <div className={`space-y-2 w-full ${className}`}>
-      {/* Top Legend and Hover Information Strip */}
-      <div className="flex items-center justify-between gap-3 text-xs pb-1">
+      {/* Top Legend and Hover/Tap Information Strip */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 text-xs pb-1">
         {showLegend && (
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
             <span className="flex items-center gap-1.5 font-semibold text-slate-700">
-              <span className="w-3 h-3 rounded-xs" style={{ backgroundColor: series1Color }} />
+              <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-xs shrink-0" style={{ backgroundColor: series1Color }} />
               {series1Label}
             </span>
             {hasSeries2 && (
               <span className="flex items-center gap-1.5 font-semibold text-slate-700">
-                <span className="w-3 h-3 rounded-xs" style={{ backgroundColor: series2Color }} />
+                <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-xs shrink-0" style={{ backgroundColor: series2Color }} />
                 {series2Label}
               </span>
             )}
           </div>
         )}
 
-        {/* Hover Readout Pill */}
-        <div className="h-6 flex items-center">
+        {/* Hover / Tap Readout Pill */}
+        <div className="min-h-6 flex items-center">
           {hoveredItem ? (
-            <div className="flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-medium shadow-xs animate-in fade-in duration-150">
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 px-2.5 py-1 sm:py-0.5 rounded-lg sm:rounded-full bg-slate-900 text-white text-[11px] font-medium shadow-xs animate-in fade-in duration-150">
               <span className="font-bold text-slate-300">
                 {hoveredItem.date || hoveredItem.day || hoveredItem.label}:
               </span>
@@ -85,7 +86,7 @@ export default function InteractiveBarPlot({
               </span>
               {hasSeries2 && (
                 <>
-                  <span>•</span>
+                  <span className="text-slate-500">•</span>
                   <span style={{ color: series2Color }}>
                     {series2Label}: {hoveredItem[series2Key]?.toLocaleString("en-IN")}
                   </span>
@@ -99,17 +100,18 @@ export default function InteractiveBarPlot({
             </div>
           ) : (
             <span className="text-[11px] text-slate-400 italic">
-              Hover over any column for exact metrics
+              <span className="sm:hidden">Tap any bar for exact metrics</span>
+              <span className="hidden sm:inline">Hover over any column for exact metrics</span>
             </span>
           )}
         </div>
       </div>
 
-      {/* SVG Canvas */}
-      <div className="w-full overflow-hidden">
+      {/* SVG Canvas (horizontally scrollable on narrow screens to keep labels legible) */}
+      <div className="w-full overflow-x-auto no-scrollbar -mx-1 px-1">
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="w-full h-auto overflow-visible select-none"
+          className="w-full min-w-[440px] sm:min-w-0 h-auto overflow-visible select-none"
         >
           {/* Horizontal Grid lines & Y-Axis Labels */}
           {yTicks.map((tick, idx) => {
@@ -161,12 +163,16 @@ export default function InteractiveBarPlot({
             const bar1X = hasSeries2 ? centerX - barWidth - 1.5 : centerX - barWidth / 2;
             const bar2X = centerX + 1.5;
 
+            const showXLabel =
+              isHovered || idx % labelStep === 0 || idx === data.length - 1;
+
             return (
               <g
                 key={idx}
                 className="cursor-pointer"
                 onMouseEnter={() => setHoveredIndex(idx)}
                 onMouseLeave={() => setHoveredIndex(null)}
+                onClick={() => setHoveredIndex((prev) => (prev === idx ? null : idx))}
               >
                 {/* Column Hover Highlight */}
                 {isHovered && (
@@ -227,16 +233,18 @@ export default function InteractiveBarPlot({
                 )}
 
                 {/* X-Axis Label */}
-                <text
-                  x={centerX}
-                  y={svgHeight - 8}
-                  textAnchor="middle"
-                  fontSize="11"
-                  fontWeight={isHovered ? "700" : "500"}
-                  fill={isHovered ? "#0f172a" : "#64748b"}
-                >
-                  {item.date || item.day || item.label}
-                </text>
+                {showXLabel && (
+                  <text
+                    x={centerX}
+                    y={svgHeight - 8}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight={isHovered ? "700" : "500"}
+                    fill={isHovered ? "#0f172a" : "#64748b"}
+                  >
+                    {item.date || item.day || item.label}
+                  </text>
+                )}
               </g>
             );
           })}

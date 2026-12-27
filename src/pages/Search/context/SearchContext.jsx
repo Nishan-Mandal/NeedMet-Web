@@ -4,24 +4,12 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { getListingByIds } from "../../../services/firebase/firestore/listingService";
 import { AlgoliaService } from "../../../services/algolia/searchService";
 import { useCategories } from "../../../hooks/useAllCategories";
+import { getBusinessOpenStatus } from "../../../utils/businessHours.utils";
 
 const SearchContext = createContext(null);
 
 export const isListingOpenNow = (item) => {
-  if (!item?.businessHours || typeof item.businessHours !== "object") return false;
-  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  const now = new Date();
-  const currentDay = days[now.getDay()];
-  const todaySchedule = item.businessHours[currentDay];
-  if (!todaySchedule || todaySchedule.isClosed) return false;
-  const currentMin = now.getHours() * 60 + now.getMinutes();
-  const slots = todaySchedule.slots || [];
-  return slots.some((slot) => {
-    if (!slot.open || !slot.close) return false;
-    const [oh, om] = slot.open.split(":").map(Number);
-    const [ch, cm] = slot.close.split(":").map(Number);
-    return currentMin >= oh * 60 + om && currentMin < ch * 60 + cm;
-  });
+  return getBusinessOpenStatus(item?.businessHours).isOpen === true;
 };
 
 export function SearchProvider({ children }) {
@@ -201,24 +189,34 @@ export function SearchProvider({ children }) {
       .sort((a, b) => b.count - a.count);
   }, [rawListings]);
 
-  // 3. DYNAMIC TAGS / FEATURES: Auto-extracted from backend listings
+  // 3. DYNAMIC TAGS / FEATURES: Deduplicated per listing & excludes contributor/owner names
   const availableTags = useMemo(() => {
+    const ownerNames = new Set(
+      rawListings
+        .map((l) => (l.ownerName || l.owner || "").trim().toLowerCase())
+        .filter(Boolean)
+    );
     const counts = {};
+    const displayLabels = {};
+
     rawListings.forEach((l) => {
-      if (Array.isArray(l.tags)) {
-        l.tags.forEach((tag) => {
-          if (typeof tag === "string") {
-            const clean = tag.trim();
-            if (clean && clean.length > 2) {
-              counts[clean] = (counts[clean] || 0) + 1;
-            }
-          }
-        });
-      }
+      if (!Array.isArray(l.tags)) return;
+      const seenForListing = new Set();
+      l.tags.forEach((tag) => {
+        if (typeof tag !== "string") return;
+        const clean = tag.trim();
+        const key = clean.toLowerCase();
+        if (!clean || clean.length <= 2) return;
+        if (ownerNames.has(key)) return; // never leak contributor names as feature tags
+        if (seenForListing.has(key)) return; // count each tag at most once per listing
+        seenForListing.add(key);
+        if (!displayLabels[key]) displayLabels[key] = clean;
+        counts[key] = (counts[key] || 0) + 1;
+      });
     });
 
     return Object.entries(counts)
-      .map(([name, count]) => ({ name, count }))
+      .map(([key, count]) => ({ name: displayLabels[key], count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 8);
   }, [rawListings]);
@@ -355,26 +353,24 @@ export function SearchProvider({ children }) {
   }, [filteredListings, currentPage, itemsPerPage]);
 
   const setCurrentPage = (pageOrFn, { scroll = false } = {}) => {
-    setCurrentPageInternal((prev) => {
-      const target = typeof pageOrFn === "function" ? pageOrFn(prev) : pageOrFn;
-      const targetPage = Math.max(1, Math.min(target, totalPages || 1));
-      setSearchParams(
-        (searchPrev) => {
-          const next = new URLSearchParams(searchPrev);
-          if (targetPage === 1) {
-            next.delete("page");
-          } else {
-            next.set("page", targetPage.toString());
-          }
-          return next;
-        },
-        { replace: false }
-      );
-      if (scroll) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-      return targetPage;
-    });
+    const target = typeof pageOrFn === "function" ? pageOrFn(currentPage) : pageOrFn;
+    const targetPage = Math.max(1, Math.min(target, totalPages || 1));
+    setCurrentPageInternal(targetPage);
+    setSearchParams(
+      (searchPrev) => {
+        const next = new URLSearchParams(searchPrev);
+        if (targetPage === 1) {
+          next.delete("page");
+        } else {
+          next.set("page", targetPage.toString());
+        }
+        return next;
+      },
+      { replace: false }
+    );
+    if (scroll) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const setItemsPerPage = (size) => {

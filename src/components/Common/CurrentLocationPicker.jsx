@@ -75,13 +75,15 @@ export default function CurrentLocationPicker({ onLocationSelect }) {
         type="button"
         variant="ghost"
         onClick={getCurrentLocation}
+        aria-label="Use current GPS location"
+        title="Auto-detect address via GPS"
         className="!text-2xl"
         disabled={loading}
         icon={
           loading ? (
             <Loader variant="button" />
           ) : (
-            <i className="fa-solid fa-location-crosshairs text-primary text-2xl"></i>
+            <i className="fa-solid fa-location-crosshairs text-primary text-2xl" aria-hidden="true"></i>
           )
         }
       />

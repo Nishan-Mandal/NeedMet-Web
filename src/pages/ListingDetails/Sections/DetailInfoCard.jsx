@@ -155,7 +155,10 @@ export default function DetailInfoCard({
                 onClick={() => setIsModalOpen(true)}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary-dark transition cursor-pointer"
               >
-                <span>See More ({cleanRows.length - maxVisibleRows} more details)</span>
+                <span>
+                See More ({cleanRows.length - maxVisibleRows} more{" "}
+                {cleanRows.length - maxVisibleRows === 1 ? "detail" : "details"})
+              </span>
                 <i className="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
               </button>
             </div>

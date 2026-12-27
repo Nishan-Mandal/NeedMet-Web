@@ -95,7 +95,7 @@ export default function ArticlesPage() {
     <div className="min-h-screen bg-[#f8faf9] font-primary text-text">
       <SEO
         title="Local Guides & Articles — NeedMet"
-        description="Explore local business insights, how-to guides, repair checklists, and neighbourhood recommendations from NeedMet."
+        description="Explore local business insights, how-to guides, repair checklists, and neighborhood recommendations from NeedMet."
         canonicalUrl="https://needmet.in/blogs"
       />
 
@@ -124,13 +124,13 @@ export default function ArticlesPage() {
 
           {/* Subtitle */}
           <p className="mt-3 text-sm sm:text-base text-text-secondary leading-relaxed max-w-2xl mx-auto m-0">
-            Discover expert advice, service hiring checklists, store spotlights, and neighbourhood tips curated by the NeedMet community.
+            Discover expert advice, service hiring checklists, store spotlights, and neighborhood tips curated by the NeedMet community.
           </p>
         </div>
       </section>
 
       {/* ── 2. Main Content Container (Full Width) ── */}
-      <main className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-8 sm:py-12 space-y-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-8 sm:py-12 space-y-10">
         
         {/* ── 2A. Latest Article Hero Card (Top, when not searching) ── */}
         {!searchQuery && latestArticle && (
@@ -174,9 +174,10 @@ export default function ArticlesPage() {
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text text-xs p-1 cursor-pointer"
                 >
-                  <i className="fa-solid fa-xmark"></i>
+                  <i className="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
               )}
             </div>
@@ -250,7 +251,7 @@ export default function ArticlesPage() {
           <BusinessCTA bgColor="var(--primary-surface)" />
         </div>
 
-      </main>
+      </div>
     </div>
   );
 }

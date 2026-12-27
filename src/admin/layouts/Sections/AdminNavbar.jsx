@@ -1,10 +1,9 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../contexts/authContext";
-import { PAGE_META, DEFAULT_PAGE_META } from "../../constants/pageMeta";
+import { getPageMeta } from "../../constants/pageMeta";
 import {
   Menu,
   X,
-  ShieldCheck,
   ExternalLink,
   LogOut,
 } from "lucide-react";
@@ -29,7 +28,7 @@ export default function AdminNavbar({
     }
   };
 
-  const currentPage = PAGE_META[location.pathname] || DEFAULT_PAGE_META;
+  const currentPage = getPageMeta(location.pathname);
   const CurrentPageIcon = currentPage.icon;
 
   return (
@@ -83,7 +82,7 @@ export default function AdminNavbar({
               {userData?.fullName || userData?.name || currentUser?.phoneNumber || "Admin User"}
             </div>
             <div className="text-[10px] text-[#0f5c3e] font-semibold capitalize">
-              {userData?.role || "superadmin"}
+              {userData?.role || "Admin"}
             </div>
           </div>
 
@@ -91,6 +90,7 @@ export default function AdminNavbar({
             onClick={handleSignOut}
             className="p-2 text-slate-500 hover:text-red-600 rounded-lg hover:bg-red-50 transition cursor-pointer"
             title="Sign Out"
+            aria-label="Sign Out"
           >
             <LogOut size={18} />
           </button>

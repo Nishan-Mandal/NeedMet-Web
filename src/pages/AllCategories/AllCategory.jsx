@@ -163,6 +163,7 @@ export default function AllCategory() {
 
       {/* ── 1. Search Bar Styled Identically to Search Page ── */}
       <section className="pt-5 sm:pt-7 pb-4 px-4 sm:px-8 max-w-4xl mx-auto">
+        <h1 className="sr-only">Browse All Business Categories</h1>
         <div className="flex items-center gap-2 sm:gap-3 w-full">
           {/* Mobile Back Button */}
           <button
@@ -221,6 +222,7 @@ export default function AllCategory() {
                   }}
                   className="w-6 h-6 sm:w-7 sm:h-7 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors border-0 bg-transparent cursor-pointer flex items-center justify-center shrink-0"
                   title="Clear search"
+                  aria-label="Clear search"
                 >
                   <span className="material-symbols-outlined text-[17px] sm:text-[18px]">cancel</span>
                 </button>
@@ -276,7 +278,7 @@ export default function AllCategory() {
       </section>
 
       {/* ── 2. Main Category Sections ── */}
-      <main className="px-4 sm:px-8 lg:px-[70px] py-6 sm:py-10 max-w-[1440px] mx-auto">
+      <div className="px-4 sm:px-8 lg:px-[70px] py-6 sm:py-10 max-w-[1440px] mx-auto">
         
         {/* ── A. Search Results Mode ── */}
         {isSearching && (
@@ -321,7 +323,7 @@ export default function AllCategory() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-3 min-[360px]:grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2.5 sm:gap-4 md:gap-3">
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3 sm:gap-4 md:gap-5">
                 {searchResults.map((category, index) => (
                   <CategoryCard key={category.id || index} category={category} index={index} />
                 ))}
@@ -359,7 +361,7 @@ export default function AllCategory() {
                   </div>
 
                   {/* Subcategories Grid */}
-                  <div className="grid grid-cols-3 min-[360px]:grid-cols-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2.5 sm:gap-4 md:gap-3">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3 sm:gap-4 md:gap-5">
                     {items.map((category, index) => (
                       <CategoryCard
                         key={category.id || index}
@@ -373,7 +375,7 @@ export default function AllCategory() {
             })}
           </div>
         )}
-      </main>
+      </div>
 
       {/* ── 4. Merchant CTA Banner ── */}
       <BusinessCTA bgColor="var(--background-secondary)" />

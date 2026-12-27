@@ -55,8 +55,8 @@ export default function CategoryCard({ category, index = 0, className = "" }) {
 
       {/* Category Label Outside the Colored Box */}
       <div className="mt-1.5 sm:mt-2 px-0.5 w-full">
-        <h3 className="font-medium sm:font-semibold text-slate-800 text-[11px] sm:text-xs md:text-[12.5px] leading-tight line-clamp-2 m-0 text-center group-hover:text-[#0f5c3e] transition-colors break-words">
-          {name}
+        <h3 className="font-medium sm:font-semibold text-slate-800 text-[11px] sm:text-xs md:text-[12.5px] leading-snug line-clamp-2 m-0 text-center group-hover:text-[#0f5c3e] transition-colors hyphens-none">
+          {name.replace(/\s*\/\s*/g, " / ")}
         </h3>
       </div>
     </Link>

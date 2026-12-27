@@ -106,8 +106,12 @@ function enrichEngagementData(engagement = {}) {
 /**
  * Fetches Viewer Analytics (count-based GA4 & Algolia telemetry) from the backend API.
  * Does NOT query Firestore `listing_views` (which is dedicated to Listing Leads).
+ * Supports external AbortSignal cancellation (e.g. from TanStack Query) alongside a 20s timeout.
  */
-export async function fetchAnalyticsData(timeRange = "30d", { forceRefresh = false } = {}) {
+export async function fetchAnalyticsData(
+  timeRange = "30d",
+  { forceRefresh = false, signal } = {}
+) {
   if (!isAnalyticsEndpointAvailable) {
     const empty = getEmptyAnalytics(timeRange);
     return {
@@ -126,6 +130,16 @@ export async function fetchAnalyticsData(timeRange = "30d", { forceRefresh = fal
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
+  const handleExternalAbort = () => controller.abort(signal?.reason);
+
+  if (signal) {
+    if (signal.aborted) {
+      clearTimeout(timer);
+      controller.abort(signal.reason);
+    } else {
+      signal.addEventListener("abort", handleExternalAbort, { once: true });
+    }
+  }
 
   let response;
   try {
@@ -136,6 +150,9 @@ export async function fetchAnalyticsData(timeRange = "30d", { forceRefresh = fal
     });
   } finally {
     clearTimeout(timer);
+    if (signal) {
+      signal.removeEventListener("abort", handleExternalAbort);
+    }
   }
 
   const data = await response.json().catch(() => ({}));
@@ -175,14 +192,14 @@ export async function fetchListingsAnalytics({
     const q = search.toLowerCase().trim();
     filtered = filtered.filter(
       (l) =>
-        l.name.toLowerCase().includes(q) ||
-        l.category.toLowerCase().includes(q) ||
+        (l.name || "").toLowerCase().includes(q) ||
+        (l.category || "").toLowerCase().includes(q) ||
         (l.address && l.address.toLowerCase().includes(q))
     );
   }
 
   if (category && category !== "All") {
-    filtered = filtered.filter((l) => l.category.toLowerCase() === category.toLowerCase());
+    filtered = filtered.filter((l) => (l.category || "").toLowerCase() === category.toLowerCase());
   }
 
   filtered.sort((a, b) => {

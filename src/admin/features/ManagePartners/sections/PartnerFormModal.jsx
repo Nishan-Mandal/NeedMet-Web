@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   X,
   Sparkles,
@@ -15,8 +15,7 @@ import {
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/svg+xml", "image/webp"];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
-export default function PartnerFormModal({
-  isOpen,
+function PartnerFormModalContent({
   onClose,
   onSubmit,
   formData,
@@ -29,29 +28,28 @@ export default function PartnerFormModal({
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [selectedFileMeta, setSelectedFileMeta] = useState(null); // { name, size }
-  const [previewUrl, setPreviewUrl] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const fileInputRef = useRef(null);
 
-  useEffect(() => {
-    if (!pendingLogoFile) {
-      setPreviewUrl("");
-      return;
-    }
-    const objectUrl = URL.createObjectURL(pendingLogoFile);
-    setPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [pendingLogoFile]);
+  const previewUrl = useMemo(
+    () => (pendingLogoFile ? URL.createObjectURL(pendingLogoFile) : ""),
+    [pendingLogoFile]
+  );
 
   useEffect(() => {
-    if (isOpen) {
-      setUploadError("");
-      setShowUrlInput(false);
-      setSelectedFileMeta(null);
-    }
-  }, [isOpen, editingPartner]);
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && !actionLoading) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [actionLoading, onClose]);
 
   const displayLogo = previewUrl || formData.logo || "";
 
@@ -122,7 +120,12 @@ export default function PartnerFormModal({
   return (
     <div
       className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 font-primary animate-in fade-in duration-200 overflow-y-auto"
-      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={editingPartner ? "Edit Brand Partner" : "Add Ecosystem Partner"}
+      onClick={() => {
+        if (!actionLoading) onClose();
+      }}
     >
       <div
         className="w-full max-w-2xl my-6 rounded-2xl bg-white shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col"
@@ -145,8 +148,9 @@ export default function PartnerFormModal({
           </div>
           <button
             type="button"
+            disabled={actionLoading}
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-200/60 transition cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-200/60 transition cursor-pointer disabled:opacity-50"
             aria-label="Close modal"
           >
             <X size={18} />
@@ -418,8 +422,9 @@ export default function PartnerFormModal({
           <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
             <button
               type="button"
+              disabled={actionLoading}
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
@@ -444,4 +449,10 @@ export default function PartnerFormModal({
       </div>
     </div>
   );
+}
+
+export default function PartnerFormModal(props) {
+  if (!props.isOpen) return null;
+  const sessionKey = props.editingPartner?.id || "new";
+  return <PartnerFormModalContent key={sessionKey} {...props} />;
 }

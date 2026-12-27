@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 
 const Dashboard = lazy(() => import("../features/Dashboard/pages/Dashboard.jsx"));
 const AnalyticsDashboard = lazy(() => import("../features/Analytics/pages/AnalyticsDashboard.jsx"));
+const ListingLeadsDetailPage = lazy(() => import("../features/Analytics/pages/ListingLeadsDetailPage.jsx"));
 const ManageListings = lazy(() => import("../features/ManageListing/pages/ManageListings.jsx"));
 const CreateListing = lazy(() => import("../features/ManageListing/pages/CreateListing.jsx"));
 const EditListing = lazy(() => import("../features/ManageListing/pages/EditListing.jsx"));
@@ -35,6 +36,10 @@ export const adminRoutes = [
   {
     path: "admin/analytics/leads",
     element: <AnalyticsDashboard mode="leads" />,
+  },
+  {
+    path: "admin/analytics/leads/:listingId",
+    element: <ListingLeadsDetailPage />,
   },
   {
     path: "admin/listings",

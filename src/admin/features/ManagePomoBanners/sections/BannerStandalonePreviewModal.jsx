@@ -1,6 +1,23 @@
 import React from "react";
 import { Eye, X, Monitor, Smartphone, ExternalLink } from "lucide-react";
 
+function getSafeRedirectUrl(rawUrl) {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return trimmed;
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
 export default function BannerStandalonePreviewModal({
   banner = null,
   onClose,
@@ -10,6 +27,7 @@ export default function BannerStandalonePreviewModal({
   const desktopSrc = banner.webUrl || banner.weburl || banner.imageUrl || banner.image;
   const mobileSrc = banner.imageUrl || banner.image || banner.webUrl || banner.weburl;
   const route = banner.route || banner.redirectUrl;
+  const safeRoute = getSafeRedirectUrl(route);
 
   return (
     <div
@@ -100,15 +118,21 @@ export default function BannerStandalonePreviewModal({
                 <span className="font-semibold text-slate-800">Target: </span>
                 <span className="font-mono">{route}</span>
               </div>
-              <a
-                href={route}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#e8f5ee] text-[#0f5c3e] rounded-full text-xs font-semibold hover:bg-emerald-100 transition shrink-0"
-              >
-                <span>Test Link</span>
-                <ExternalLink size={12} />
-              </a>
+              {safeRoute ? (
+                <a
+                  href={safeRoute}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#e8f5ee] text-[#0f5c3e] rounded-full text-xs font-semibold hover:bg-emerald-100 transition shrink-0"
+                >
+                  <span>Test Link</span>
+                  <ExternalLink size={12} />
+                </a>
+              ) : (
+                <span className="inline-flex items-center px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-xs font-semibold shrink-0">
+                  Unsafe URL blocked
+                </span>
+              )}
             </div>
           )}
         </div>

@@ -19,28 +19,28 @@ export default function SearchResultsMetaBar() {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h2 className="font-heading text-[14px] sm:text-[16px] text-on-surface font-bold m-0">
+        <h1 className="font-heading text-[14px] sm:text-[16px] text-on-surface font-bold m-0">
           {totalResults > itemsPerPage ? (
             <>
               Showing{" "}
-              <span className="text-secondary font-extrabold">
+              <span className="text-primary font-extrabold">
                 {startItem}–{endItem}
               </span>{" "}
               of{" "}
-              <span className="text-secondary font-extrabold">
+              <span className="text-primary font-extrabold">
                 {totalResults} listings
               </span>
             </>
           ) : (
             <>
               Showing{" "}
-              <span className="text-secondary font-extrabold">
+              <span className="text-primary font-extrabold">
                 {totalResults} {totalResults === 1 ? "listing" : "listings"}
               </span>
             </>
           )}{" "}
           for &ldquo;{activeQuery}&rdquo;
-        </h2>
+        </h1>
       </div>
 
       {/* Desktop Sort Dropdown */}
@@ -49,6 +49,7 @@ export default function SearchResultsMetaBar() {
         {/* Desktop Sort Dropdown */}
         <div className="relative">
           <select
+            aria-label="Sort search results"
             value={sortBy}
             onChange={(e) => {
               setSortBy(e.target.value);

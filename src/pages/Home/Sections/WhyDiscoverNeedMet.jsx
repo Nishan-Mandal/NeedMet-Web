@@ -323,20 +323,24 @@ export default function WhyDiscoverNeedMet({ bgColor = "" }) {
           </article>
         </div>
 
-        {/* ── Mobile Swipe Carousel Indicators (Dot navigation) ── */}
-        <div className="flex sm:hidden justify-center items-center gap-2 mt-5">
+        {/* ── Mobile Swipe Carousel Indicators (Dot navigation with 28px+ tap targets) ── */}
+        <div className="flex sm:hidden justify-center items-center gap-0.5 mt-4">
           {[0, 1, 2, 3].map((idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => scrollToSlide(idx)}
               aria-label={`Go to slide ${idx + 1}`}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                activeSlide === idx
-                  ? "w-7 bg-[#02542D]"
-                  : "w-2 bg-slate-300 hover:bg-slate-400"
-              }`}
-            />
+              className="min-w-[28px] min-h-[28px] flex items-center justify-center bg-transparent border-0 cursor-pointer p-1"
+            >
+              <span
+                className={`block h-2 rounded-full transition-all duration-300 ${
+                  activeSlide === idx
+                    ? "w-7 bg-[#02542D]"
+                    : "w-2 bg-slate-300 hover:bg-slate-400"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>

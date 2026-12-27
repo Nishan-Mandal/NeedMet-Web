@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import AdminSidebar from "./Sections/AdminSidebar";
 import AdminNavbar from "./Sections/AdminNavbar";
 import AdminDrawer from "./Sections/AdminDrawer";
+import { getPageMeta } from "../constants/pageMeta";
 
 /**
  * Admin Root Layout Shell
@@ -14,15 +15,30 @@ export default function AdminLayout({ children }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const location = useLocation();
 
-  // Tree expansion state - all groups collapsed by default
-  const [openGroups, setOpenGroups] = useState({});
-
-  // Ensure relevant group is opened only if user navigates to a child route
-  useEffect(() => {
+  // Tree expansion state - auto-expand the group for the active child route
+  const [openGroups, setOpenGroups] = useState(() => {
     const path = location.pathname;
+    return {
+      listings: path.startsWith("/admin/listings") || path === "/admin/all_listings",
+      analytics: path.startsWith("/admin/analytics"),
+    };
+  });
+  const [prevPath, setPrevPath] = useState(location.pathname);
+
+  if (prevPath !== location.pathname) {
+    const path = location.pathname;
+    setPrevPath(path);
     if (path.startsWith("/admin/listings") || path === "/admin/all_listings") {
-      setOpenGroups((prev) => ({ ...prev, listings: true }));
+      setOpenGroups((prev) => (prev.listings ? prev : { ...prev, listings: true }));
+    } else if (path.startsWith("/admin/analytics")) {
+      setOpenGroups((prev) => (prev.analytics ? prev : { ...prev, analytics: true }));
     }
+  }
+
+  // Keep document.title synced with the active admin view
+  useEffect(() => {
+    const meta = getPageMeta(location.pathname);
+    document.title = `${meta.title} | NeedMet Admin`;
   }, [location.pathname]);
 
   const toggleGroup = (groupId) => {

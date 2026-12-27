@@ -24,6 +24,7 @@ import {
   SearchableSelect,
   OpenHours,
   defaultHours,
+  SEO,
 } from "../components";
 import { useCategories } from "../hooks/useAllCategories";
 
@@ -178,6 +179,11 @@ export default function AddListing() {
 
   return (
     <div className="min-h-screen font-sans">
+      <SEO
+        title="Add Your Business | NeedMet"
+        description="List your shop or local service on NeedMet for free and reach customers in your neighborhood."
+        canonicalUrl="https://needmet.in/contribute/listing"
+      />
       {/* ── Hero ── */}
       <div className="bg-gradient-to-br from-background-dark via-primary to-primary-light py-14 px-6 md:px-10 relative overflow-hidden">
         <div className="max-w-[860px] mx-auto relative z-10 flex flex-col justify-center items-center">
@@ -279,47 +285,52 @@ export default function AddListing() {
               )}
             />
 
-            <div className="grid grid-cols-[1fr_auto] items-center gap-4">
-              <Controller
-                name="address"
-                control={control}
-                render={({ field }) => (
-                  <TextInput
-                    id="address"
-                    label="Address"
-                    required
-                    icon={Ico.location}
-                    style={{ width: "100%" }}
-                    placeholder="Street, Area, City"
-                    error={errors.address?.message}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    name={field.name}
-                    disabled={true}
-                  />
-                )}
-              />
+            <div className="flex flex-col gap-1">
+              <div className="grid grid-cols-[1fr_auto] items-center gap-3">
+                <Controller
+                  name="address"
+                  control={control}
+                  render={({ field }) => (
+                    <TextInput
+                      id="address"
+                      label="Address"
+                      required
+                      icon={Ico.location}
+                      style={{ width: "100%" }}
+                      placeholder="Tap GPS icon to auto-fill"
+                      error={errors.address?.message}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                      disabled={true}
+                    />
+                  )}
+                />
 
-              <CurrentLocationPicker
-                onLocationSelect={(location) => {
-                  setValue("address", location.address, {
-                    shouldValidate: true,
-                    shouldDirty: true,
-                  });
-
-                  setValue(
-                    "geo",
-                    {
-                      lat: location.latitude,
-                      lng: location.longitude,
-                    },
-                    {
+                <CurrentLocationPicker
+                  onLocationSelect={(location) => {
+                    setValue("address", location.address, {
+                      shouldValidate: true,
                       shouldDirty: true,
-                    }
-                  );
-                }}
-              />
+                    });
+
+                    setValue(
+                      "geo",
+                      {
+                        lat: location.latitude,
+                        lng: location.longitude,
+                      },
+                      {
+                        shouldDirty: true,
+                      }
+                    );
+                  }}
+                />
+              </div>
+              <p className="text-[11px] text-slate-600 m-0 pl-1">
+                Use the GPS crosshair button to auto-detect your business address.
+              </p>
             </div>
           </div>
         </SectionCard>
@@ -492,8 +503,13 @@ export default function AddListing() {
                 <p className="text-xs text-text-secondary m-0">UPI, cards, wallets, net banking</p>
               </div>
               <Controller name="onlinePayments" control={control} render={({ field }) => (
-                <ToggleSwitch name={field.name} checked={field.value}
-                  onChange={(e) => field.onChange(e.target.checked)} />
+                <ToggleSwitch
+                  id="onlinePayments"
+                  name={field.name}
+                  ariaLabel="Accept online payments"
+                  checked={field.value}
+                  onChange={(e) => field.onChange(e.target.checked)}
+                />
               )} />
             </div>
           </div>

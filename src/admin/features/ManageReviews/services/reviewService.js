@@ -18,7 +18,7 @@ export const getReviews = async (status = "all", search = "") => {
       const url = `/reviews${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
       return await apiRequest(url, { method: "GET" });
     } catch (err) {
-      if (err.status !== 404 && err.status !== 500) throw err;
+      if (err.status !== 404) throw err;
     }
   }
 
@@ -86,7 +86,7 @@ export const updateReviewStatus = async (id, newStatus) => {
         body: JSON.stringify({ status: newStatus }),
       });
     } catch (err) {
-      if (err.status !== 404 && err.status !== 500) throw err;
+      if (err.status !== 404) throw err;
     }
   }
 
@@ -105,7 +105,7 @@ export const deleteReview = async (id) => {
     try {
       return await apiRequest(`/reviews/${id}`, { method: "DELETE" });
     } catch (err) {
-      if (err.status !== 404 && err.status !== 500) throw err;
+      if (err.status !== 404) throw err;
     }
   }
 

@@ -158,6 +158,7 @@ export function useManageListings() {
     totalCount,
     statusFilter,
     setStatusFilter,
+    categoryFilter,
     searchQuery,
     setSearchQuery,
     errorMsg,

@@ -40,37 +40,54 @@ export default function DonutPieChart({
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
-  // Build segments with offsets
-  let accumulatedPercent = 0;
-  const segments = data.map((item, index) => {
-    const rawVal = Number(item.value || item.count) || 0;
-    const pct = item.percentage != null ? Number(item.percentage) : totalValue > 0 ? (rawVal / totalValue) * 100 : 0;
-    const strokeDasharray = `${(pct / 100) * circumference} ${circumference}`;
-    const strokeDashoffset = -((accumulatedPercent / 100) * circumference);
-    accumulatedPercent += pct;
+  // Build segments with cumulative offsets
+  const { segments } = data.reduce(
+    (state, item, index) => {
+      const rawVal = Number(item.value || item.count) || 0;
+      const pct =
+        item.percentage != null
+          ? Number(item.percentage)
+          : totalValue > 0
+          ? (rawVal / totalValue) * 100
+          : 0;
+      const strokeDasharray = `${(pct / 100) * circumference} ${circumference}`;
+      const strokeDashoffset = -((state.offset / 100) * circumference);
+      const color = item.color || DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
 
-    const color = item.color || DEFAULT_PALETTE[index % DEFAULT_PALETTE.length];
-
-    return {
-      ...item,
-      rawVal,
-      pct: Number(pct.toFixed(1)),
-      strokeDasharray,
-      strokeDashoffset,
-      color,
-      index,
-    };
-  });
+      return {
+        offset: state.offset + pct,
+        segments: [
+          ...state.segments,
+          {
+            ...item,
+            rawVal,
+            pct: Number(pct.toFixed(1)),
+            strokeDasharray,
+            strokeDashoffset,
+            color,
+            index,
+          },
+        ],
+      };
+    },
+    { offset: 0, segments: [] }
+  );
 
   const activeSegment = activeIndex != null ? segments[activeIndex] : null;
+  const toggleActiveIndex = (idx) => {
+    setActiveIndex((prev) => (prev === idx ? null : idx));
+  };
 
   return (
-    <div className={`flex flex-col items-center gap-4 ${className}`}>
+    <div className={`flex flex-col items-center gap-3 sm:gap-4 w-full ${className}`}>
       {/* Donut SVG with Center HUD */}
-      <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
+      <div
+        className="relative flex items-center justify-center shrink-0 w-full max-w-[min(156px,var(--donut-size))] sm:max-w-[var(--donut-size)] aspect-square"
+        style={{ "--donut-size": `${size}px` }}
+      >
         <svg
-          width={size}
-          height={size}
+          width="100%"
+          height="100%"
           viewBox={`0 0 ${size} ${size}`}
           className="transform -rotate-90 select-none overflow-visible"
         >
@@ -106,20 +123,21 @@ export default function DonutPieChart({
                 }}
                 onMouseEnter={() => setActiveIndex(idx)}
                 onMouseLeave={() => setActiveIndex(null)}
+                onClick={() => toggleActiveIndex(idx)}
               />
             );
           })}
         </svg>
 
         {/* Center Heads-Up Display (HUD) */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider leading-tight truncate max-w-[110px]">
+        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-5 sm:px-4">
+          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 uppercase tracking-wider leading-tight truncate max-w-[88px] sm:max-w-[110px]">
             {activeSegment ? activeSegment.label || activeSegment.name || activeSegment.type : centerLabel}
           </span>
-          <span className="text-xl sm:text-2xl font-black font-heading text-slate-900 leading-none my-0.5">
+          <span className="text-lg sm:text-2xl font-black font-heading text-slate-900 leading-none my-0.5">
             {activeSegment ? `${activeSegment.pct}%` : centerValue || totalValue.toLocaleString("en-IN")}
           </span>
-          <span className="text-[10px] text-slate-400 font-medium leading-tight">
+          <span className="text-[9px] sm:text-[10px] text-slate-400 font-medium leading-tight max-w-[88px] sm:max-w-none truncate">
             {activeSegment
               ? `${activeSegment.rawVal.toLocaleString("en-IN")} units`
               : centerSubtext || "Total Distribution"}
@@ -132,8 +150,8 @@ export default function DonutPieChart({
         <div
           className={
             legendLayout === "grid"
-              ? "grid grid-cols-2 gap-x-3 gap-y-2 w-full text-xs"
-              : "flex flex-col gap-1.5 w-full text-xs"
+              ? "grid grid-cols-2 gap-x-2 sm:gap-x-3 gap-y-1.5 sm:gap-y-2 w-full text-xs"
+              : "flex flex-col gap-0.5 sm:gap-1.5 w-full text-xs"
           }
         >
           {segments.map((seg, idx) => {
@@ -142,13 +160,14 @@ export default function DonutPieChart({
               <button
                 key={idx}
                 type="button"
-                className={`flex items-center justify-between gap-2 p-1.5 px-2 rounded-xl transition text-left cursor-pointer border ${
+                className={`flex items-center justify-between gap-2 py-1 px-1.5 sm:p-1.5 sm:px-2 rounded-lg sm:rounded-xl transition text-left cursor-pointer border ${
                   isHovered
-                    ? "bg-slate-100/90 border-slate-300 shadow-2xs"
+                    ? "bg-slate-100/90 border-slate-200 shadow-2xs"
                     : "border-transparent hover:bg-slate-50"
                 }`}
                 onMouseEnter={() => setActiveIndex(idx)}
                 onMouseLeave={() => setActiveIndex(null)}
+                onClick={() => toggleActiveIndex(idx)}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span

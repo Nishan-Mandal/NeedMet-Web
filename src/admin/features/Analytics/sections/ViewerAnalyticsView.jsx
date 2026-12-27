@@ -16,6 +16,7 @@ import {
 import KpiCard from "../../../Components/KpiCard";
 import DonutPieChart from "../components/DonutPieChart";
 import InteractiveBarPlot from "../components/InteractiveBarPlot";
+import MobileCardCarousel from "../components/MobileCardCarousel";
 import TimeRangePills from "../components/TimeRangePills";
 import useSectionAnalytics from "../hooks/useSectionAnalytics";
 import {
@@ -56,18 +57,39 @@ function getChannelIcon(iconName) {
 }
 
 /**
+ * Small inline error banner scoped strictly to a single subsection.
+ */
+function SectionErrorNotice({ message, onRetry }) {
+  if (!message) return null;
+  return (
+    <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-2">
+      <span className="truncate">{message}</span>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="font-semibold text-amber-900 underline underline-offset-2 hover:text-amber-950 shrink-0 cursor-pointer"
+        >
+          Retry
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
  * Viewer Analytics Dashboard (Count-Based Analytics Only)
- * Houses all aggregate, count-based, and performance metrics with per-section 7D/30D/90D controls.
+ * Each subsection manages its own independent 7D / 30D / 90D filter backed by TanStack Query caching.
  * Strictly excludes individual visitor personal information (PII).
  */
-export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
-  const kpiSection = useSectionAnalytics(timeRange, analytics);
-  const searchSection = useSectionAnalytics(timeRange, analytics);
-  const trafficSection = useSectionAnalytics(timeRange, analytics);
-  const leadMixSection = useSectionAnalytics(timeRange, analytics);
-  const leadTrendSection = useSectionAnalytics(timeRange, analytics);
-  const leaderboardSection = useSectionAnalytics(timeRange, analytics);
-  const explorerSection = useSectionAnalytics(timeRange, analytics);
+export default function ViewerAnalyticsView() {
+  const kpiSection = useSectionAnalytics("30d");
+  const searchSection = useSectionAnalytics("30d");
+  const trafficSection = useSectionAnalytics("30d");
+  const leadMixSection = useSectionAnalytics("30d");
+  const leadTrendSection = useSectionAnalytics("30d");
+  const leaderboardSection = useSectionAnalytics("30d");
+  const explorerSection = useSectionAnalytics("30d");
 
   // 1. KPI Data
   const kpiOverview = kpiSection.data?.overview || {};
@@ -105,51 +127,66 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
       : 0;
 
   return (
-    <div className="space-y-6">
-      {/* Tier 1: Priority Count-Based KPIs */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 m-0">
+    <div className="space-y-5 sm:space-y-6">
+      {/* Tier 1: Priority Count-Based KPIs (single-card swipeable carousel on mobile) */}
+      <section className="space-y-2.5 sm:space-y-3" aria-label="Key Performance Indicators">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 m-0">
               Key Performance Indicators
-            </h2>
-            <p className="text-xs text-slate-500 m-0">
-              High-priority reach, search, engagement, and conversion counts
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-600 m-0 truncate">
+              Metrics for the last{" "}
+              {kpiSection.range === "7d"
+                ? "7 days"
+                : kpiSection.range === "90d"
+                ? "90 days"
+                : "30 days"}
             </p>
           </div>
           <TimeRangePills
             value={kpiSection.range}
             onChange={kpiSection.setRange}
-            size="sm"
+            loading={kpiSection.isFetching}
+            ariaLabel="KPI date range"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <SectionErrorNotice message={kpiSection.error} onRetry={kpiSection.retry} />
+
+        <MobileCardCarousel
+          breakpoint="sm"
+          desktopGridClassName="sm:grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 sm:gap-4"
+          ariaLabel="Key Performance Indicators"
+        >
           <KpiCard
             title="Total Listing Views"
             value={formatCompactNumber(kpiOverview.totalViews)}
             icon={Eye}
-            variant="emerald"
+            variant="primary"
             trend={buildTrend(kpiOverview.viewsGrowth)}
-            subtitle="Directory page views"
+            subtitle="Total page views"
+            compactMobile
           />
 
           <KpiCard
             title="Search Inquiries"
             value={formatCompactNumber(kpiOverview.totalSearches)}
             icon={Search}
-            variant="blue"
+            variant="primary"
             trend={buildTrend(kpiOverview.searchesGrowth)}
-            subtitle="Algolia search queries"
+            subtitle="Search queries"
+            compactMobile
           />
 
           <KpiCard
             title="Search CTR"
             value={formatPercent(kpiOverview.searchCtr)}
             icon={MousePointerClick}
-            variant="purple"
+            variant="primary"
             trend={buildTrend(kpiOverview.ctrGrowth)}
             subtitle="Clicks per search"
+            compactMobile
           />
 
           <KpiCard
@@ -158,33 +195,39 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             icon={Clock}
             variant="teal"
             badgeText={kpiMobile ? `${kpiMobile.percentage}% Mobile` : undefined}
-            subtitle="Active session time"
+            subtitle="Avg. visit duration"
+            compactMobile
           />
 
           <KpiCard
             title="Outbound Leads"
             value={formatCompactNumber(kpiOverview.totalLeads)}
             icon={PhoneCall}
-            variant="primary"
+            variant="emerald"
             trend={buildTrend(kpiOverview.leadsGrowth)}
-            subtitle="Total lead clicks"
+            subtitle="Contact clicks"
+            compactMobile
           />
 
           <KpiCard
             title="Lead Conv. Rate"
             value={formatPercent(kpiConvRate)}
             icon={TrendingUp}
-            variant="amber"
-            subtitle="Views to lead clicks"
+            variant="emerald"
+            subtitle="View-to-lead rate"
+            compactMobile
           />
-        </div>
-      </div>
+        </MobileCardCarousel>
+      </section>
 
       {/* Tier 2: Search Discovery & Unmet Demand */}
       <SearchPerformanceSection
         search={searchSection.data?.search}
         timeRange={searchSection.range}
         onTimeRangeChange={searchSection.setRange}
+        isFetching={searchSection.isFetching}
+        error={searchSection.error}
+        onRetry={searchSection.retry}
       />
 
       {/* Tier 2: Traffic Acquisition, Devices & Geography */}
@@ -192,29 +235,40 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
         traffic={trafficSection.data?.traffic}
         timeRange={trafficSection.range}
         onTimeRangeChange={trafficSection.setRange}
+        isFetching={trafficSection.isFetching}
+        error={trafficSection.error}
+        onRetry={trafficSection.retry}
       />
 
       {/* Tier 2: Aggregate Lead Channel Mix & Views-vs-Leads Trend (Count-Based) */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <div className="lg:col-span-2 p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between gap-5">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 flex-wrap">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-emerald-50 text-[#0f5c3e]">
-                <Compass size={16} />
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-6">
+        <div className="lg:col-span-2 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between gap-3.5 sm:gap-5">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 flex-wrap">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-emerald-50 text-[#0f5c3e] shrink-0">
+                  <Compass size={16} />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-bold text-slate-900 m-0">
+                    Outbound Action Counts
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-slate-600 m-0">
+                    Aggregate click distribution
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 m-0">
-                  Outbound Action Counts
-                </h3>
-                <p className="text-xs text-slate-500 m-0">
-                  Aggregate click distribution
-                </p>
-              </div>
+              <TimeRangePills
+                value={leadMixSection.range}
+                onChange={leadMixSection.setRange}
+                loading={leadMixSection.isFetching}
+                ariaLabel="Outbound action counts date range"
+              />
             </div>
-            <TimeRangePills
-              value={leadMixSection.range}
-              onChange={leadMixSection.setRange}
-              size="xs"
+
+            <SectionErrorNotice
+              message={leadMixSection.error}
+              onRetry={leadMixSection.retry}
             />
           </div>
 
@@ -228,7 +282,7 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             showLegend={false}
           />
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-3 border-t border-slate-100">
             {leadBreakdown.map((lead, idx) => {
               const Icon = getChannelIcon(lead.icon);
               const pct =
@@ -236,10 +290,7 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
                   ? Math.round((lead.count / breakdownTotal) * 100)
                   : 0;
               return (
-                <div
-                  key={idx}
-                  className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 flex items-center gap-2.5"
-                >
+                <div key={idx} className="py-1.5 px-1 flex items-center gap-2.5">
                   <div
                     className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
                     style={{
@@ -250,14 +301,14 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
                     <Icon size={15} />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">
+                    <span className="text-[10.5px] font-semibold text-slate-600 uppercase tracking-wider block truncate">
                       {lead.action}
                     </span>
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-sm font-bold font-heading text-slate-900">
                         {formatNumber(lead.count)}
                       </span>
-                      <span className="text-[10px] font-semibold text-slate-400">
+                      <span className="text-[11px] font-semibold text-slate-600">
                         {pct}%
                       </span>
                     </div>
@@ -268,33 +319,39 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
           </div>
         </div>
 
-        <div className="lg:col-span-3 p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 mb-4 flex-wrap">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-50 text-[#0f5c3e]">
+        <div className="lg:col-span-3 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100 flex-wrap">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-emerald-50 text-[#0f5c3e] shrink-0">
                   <BarChart2 size={16} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900 m-0">
                     Views vs. Lead Conversion Trend
                   </h3>
-                  <p className="text-xs text-slate-500 m-0">
+                  <p className="text-[11px] sm:text-xs text-slate-600 m-0">
                     Daily listing views compared against outbound lead clicks
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                   {formatPercent(trendConvRate)} Conv.
                 </span>
                 <TimeRangePills
                   value={leadTrendSection.range}
                   onChange={leadTrendSection.setRange}
-                  size="xs"
+                  loading={leadTrendSection.isFetching}
+                  ariaLabel="Views vs lead trend date range"
                 />
               </div>
             </div>
+
+            <SectionErrorNotice
+              message={leadTrendSection.error}
+              onRetry={leadTrendSection.retry}
+            />
 
             <InteractiveBarPlot
               data={dailyLeadTrends}
@@ -309,10 +366,10 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
             />
           </div>
 
-          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 mt-4 flex items-center justify-between">
-            <span>Aggregated across active directory listings</span>
-            <span className="font-semibold text-slate-600 uppercase">
-              Window: {leadTrendSection.range}
+          <div className="pt-2.5 sm:pt-4 border-t border-slate-100 text-[11px] text-slate-600 mt-3 sm:mt-4 flex items-center justify-between gap-2">
+            <span className="truncate">Aggregated across active directory listings</span>
+            <span className="font-semibold text-slate-700 uppercase shrink-0">
+              {leadTrendSection.range}
             </span>
           </div>
         </div>
@@ -324,6 +381,9 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
         showActionCards={false}
         timeRange={leaderboardSection.range}
         onTimeRangeChange={leaderboardSection.setRange}
+        isFetching={leaderboardSection.isFetching}
+        error={leaderboardSection.error}
+        onRetry={leaderboardSection.retry}
         hideVisitorsTab={true}
       />
 
@@ -332,6 +392,9 @@ export default function ViewerAnalyticsView({ analytics, timeRange = "30d" }) {
         listings={explorerSection.data?.engagement?.listings || []}
         timeRange={explorerSection.range}
         onTimeRangeChange={explorerSection.setRange}
+        isFetching={explorerSection.isFetching}
+        error={explorerSection.error}
+        onRetry={explorerSection.retry}
         hideVisitorsTab={true}
       />
     </div>

@@ -1,7 +1,6 @@
 /* ==========================================================================
-   Google Fonts
+   Google Fonts (loaded once via <link> in index.html)
    ========================================================================== */
-@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&display=swap");
 
 /* ==========================================================================
    Tailwind v4
@@ -963,6 +962,10 @@
   .animate-brand-marquee,
   .animate-team-marquee {
     animation: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    padding-right: 0;
   }
 }
 

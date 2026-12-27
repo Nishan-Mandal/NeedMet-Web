@@ -3,6 +3,8 @@ export default function ToggleSwitch({
   onChange,
   disabled = false,
   name,
+  id,
+  ariaLabel,
   ...props
 }) {
   return (
@@ -13,7 +15,9 @@ export default function ToggleSwitch({
     >
       <input
         type="checkbox"
+        id={id}
         name={name}
+        aria-label={ariaLabel}
         checked={checked}
         onChange={onChange}
         disabled={disabled}

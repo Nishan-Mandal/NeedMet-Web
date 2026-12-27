@@ -154,7 +154,7 @@ const ListingsPage = () => {
         canonicalUrl={canonicalUrl}
       />
       <div className="listing-page-body min-h-screen">
-        <ListingSection title={title} listings={listings} showSeeAll={false} />
+        <ListingSection title={title} listings={listings} showSeeAll={false} headingAs="h1" />
 
         <>
           {isFetchingNextPage && (

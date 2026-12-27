@@ -143,7 +143,7 @@ export default function AboutPage() {
 
             {/* Subtitle / Lead Paragraph */}
             <p className="mt-4 sm:mt-6 text-base sm:text-lg lg:text-xl text-text-secondary leading-relaxed max-w-3xl mx-auto m-0 font-normal">
-              NeedMet is a community-driven hyperlocal discovery platform that makes it effortless to find nearby services, shops, rental spaces, events, and neighbourhood updates — all in one unified place.
+              NeedMet is a community-driven hyperlocal discovery platform that makes it effortless to find nearby services, shops, rental spaces, events, and neighborhood updates — all in one unified place.
             </p>
 
             {/* Quick Highlight Pills */}
@@ -183,7 +183,7 @@ export default function AboutPage() {
                 Our Mission
               </h2>
               <p className="text-sm sm:text-base text-text-secondary leading-relaxed m-0">
-                To empower local communities with accurate, timely, and usable neighbourhood information, so people can quickly find the services they need and small local businesses get the visibility and growth they deserve.
+                To empower local communities with accurate, timely, and usable neighborhood information, so people can quickly find the services they need and small local businesses get the visibility and growth they deserve.
               </p>
             </div>
 
@@ -199,7 +199,7 @@ export default function AboutPage() {
                 Our Vision
               </h2>
               <p className="text-sm sm:text-base text-text-secondary leading-relaxed m-0">
-                A world where every neighbourhood is digitally mapped, every independent store and service provider has an active voice, and every resident can effortlessly contribute to—and benefit from—their community's shared knowledge.
+                A world where every neighborhood is digitally mapped, every independent store and service provider has an active voice, and every resident can effortlessly contribute to—and benefit from—their community's shared knowledge.
               </p>
             </div>
 
@@ -222,11 +222,13 @@ export default function AboutPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5 sm:gap-6">
               {PILLARS.map((item, idx) => (
                 <div
                   key={idx}
-                  className="rounded-2xl border border-border/80 bg-background-secondary/50 p-6 hover:bg-white hover:border-primary/30 hover:shadow-sm transition-all group flex flex-col justify-between"
+                  className={`${
+                    idx < 3 ? "lg:col-span-2" : "lg:col-span-3"
+                  } rounded-2xl border border-border/80 bg-background-secondary/50 p-6 hover:bg-white hover:border-primary/30 hover:shadow-sm transition-all group flex flex-col justify-between`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-4">
@@ -336,8 +338,8 @@ export default function AboutPage() {
           </div>
         </div>
 
-        {/* ── 6. Business CTA Section ───────────────────────────── */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        {/* ── 6. Business CTA Section (full width matching other pages) ── */}
+        <div className="py-8 sm:py-12">
           <BusinessCTA />
         </div>
 

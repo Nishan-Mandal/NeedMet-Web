@@ -75,40 +75,51 @@ export default function OpenHours({ hours, onChange }) {
         return (
           <div key={day} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3.5 sm:px-[18px] sm:py-3.5 border-b border-border/60 last:border-b-0 transition-colors ${isOpen ? "bg-[#f8faff]" : "bg-white"}`}>
 
-            {/* ── Left: toggle + day name ── */}
-            <div className="flex items-center justify-between sm:justify-start gap-3 w-full sm:w-auto">
-              <ToggleSwitch
-                checked={isOpen}
-                onChange={() => toggleDay(day)}
-              />
-              
-              <span className={`text-[13.5px] transition-colors select-none ${isOpen ? "text-gray-900 font-semibold" : "text-gray-400 font-medium"}`}>
-                {day}
-              </span>
+            {/* ── Left: toggle + day name (+ inline Closed badge on mobile) ── */}
+            <div className="flex items-center justify-between sm:justify-start gap-3 w-full sm:w-auto shrink-0">
+              <div className="flex items-center gap-3">
+                <ToggleSwitch
+                  checked={isOpen}
+                  onChange={() => toggleDay(day)}
+                  ariaLabel={`Toggle ${day} open or closed`}
+                />
+                
+                <span className={`text-[13.5px] transition-colors select-none ${isOpen ? "text-gray-900 font-semibold" : "text-slate-500 font-medium"}`}>
+                  {day}
+                </span>
+              </div>
+
+              {!isOpen && (
+                <span className="sm:hidden inline-flex items-center py-0.5 px-2.5 bg-slate-100 border border-slate-200 rounded-full text-xs font-medium text-slate-600">
+                  Closed
+                </span>
+              )}
             </div>
 
-            {/* ── Right: slots or closed badge ── */}
-            <div className="flex items-start">
+            {/* ── Right: slots or desktop closed badge ── */}
+            <div className={`${!isOpen ? "hidden sm:flex" : "flex"} items-center justify-end`}>
               {!isOpen ? (
-                <span className="inline-flex items-center py-0.5 px-2.5 bg-slate-100 border border-slate-200 rounded-full text-xs font-medium text-slate-400">Closed</span>
+                <span className="inline-flex items-center py-0.5 px-2.5 bg-slate-100 border border-slate-200 rounded-full text-xs font-medium text-slate-600">
+                  Closed
+                </span>
               ) : (
-                <div className="flex flex-col items-center sm:items-start gap-2 w-full sm:w-auto">
+                <div className="flex flex-col items-stretch sm:items-end gap-2 w-full sm:w-auto">
                   {slots?.map((slot, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <div className="flex items-center gap-2 flex-1">
+                    <div key={idx} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <input
                           type="time"
                           value={slot.open}
                           onChange={(e) => updateSlot(day, idx, "open", e.target.value)}
-                          className="h-9 px-2.5 border border-border rounded-lg text-xs sm:text-[13px] font-medium text-text bg-white outline-none cursor-pointer hover:border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all w-[100px] sm:w-[116px]"
+                          className="h-9 px-2.5 border border-border rounded-lg text-xs sm:text-[13px] font-medium text-text bg-white outline-none cursor-pointer hover:border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all w-[108px] sm:w-[116px]"
                           aria-label={`${day} slot ${idx + 1} start time`}
                         />
-                        <span className="text-sm text-slate-400 font-medium shrink-0">–</span>
+                        <span className="text-sm text-slate-500 font-medium shrink-0">–</span>
                         <input
                           type="time"
                           value={slot.close}
                           onChange={(e) => updateSlot(day, idx, "close", e.target.value)}
-                          className="h-9 px-2.5 border border-border rounded-lg text-xs sm:text-[13px] font-medium text-text bg-white outline-none cursor-pointer hover:border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all w-[100px] sm:w-[116px]"
+                          className="h-9 px-2.5 border border-border rounded-lg text-xs sm:text-[13px] font-medium text-text bg-white outline-none cursor-pointer hover:border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all w-[108px] sm:w-[116px]"
                           aria-label={`${day} slot ${idx + 1} end time`}
                         />
                       </div>
@@ -117,26 +128,28 @@ export default function OpenHours({ hours, onChange }) {
                       {slots.length > 1 && (
                         <button
                           type="button"
-                          className="w-[30px] h-[30px] rounded-lg border border-red-200 bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                          className="w-[30px] h-[30px] rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                           onClick={() => removeSlot(day, idx)}
                           aria-label={`Remove slot ${idx + 1} for ${day}`}
                         >
                           <TrashIcon />
                         </button>
                       )}
+
+                      {/* Inline Add slot button on the last slot row (desktop) */}
+                      {idx === slots.length - 1 && (
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1.5 h-9 px-3 border border-dashed border-primary/40 rounded-lg text-primary text-xs font-semibold hover:bg-primary-surface transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                          onClick={() => addSlot(day)}
+                          aria-label={`Add slot for ${day}`}
+                        >
+                          <PlusIcon />
+                          Add slot
+                        </button>
+                      )}
                     </div>
                   ))}
-
-                  {/* Add slot button */}
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1.5 h-[30px] px-3 border border-dashed border-blue-300 rounded-lg text-blue-600 text-xs font-medium hover:bg-blue-50 transition-colors cursor-pointer"
-                    onClick={() => addSlot(day)}
-                    aria-label={`Add time slot for ${day}`}
-                  >
-                    <PlusIcon />
-                    Add slot
-                  </button>
                 </div>
               )}
             </div>

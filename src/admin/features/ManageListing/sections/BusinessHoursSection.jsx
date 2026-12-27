@@ -1,27 +1,6 @@
 import React from "react";
 import { Clock, Copy, Plus, Trash2 } from "lucide-react";
-
-export const WEEK_DAYS = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
-
-export const createDefaultBusinessHours = () =>
-  Object.fromEntries(
-    WEEK_DAYS.map((day) => [
-      day,
-      {
-        isClosed: day === "Sunday",
-        is24Hours: false,
-        slots: day === "Sunday" ? [] : [{ open: "09:00", close: "21:00" }],
-      },
-    ])
-  );
+import { WEEK_DAYS, createDefaultBusinessHours } from "../utils/listingUtils";
 
 export default function BusinessHoursSection({ formData, setFormData }) {
   const hours = formData.businessHours || createDefaultBusinessHours();
